@@ -84,6 +84,33 @@ class TestConsolidator(unittest.TestCase):
         existing = self.collection.get()
         if existing["ids"]:
             self.collection.delete(ids=existing["ids"])
+        # Never write the archive into the real chroma-data/ during tests.
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self._orig_archive = consolidator.ARCHIVE_PATH
+        consolidator.ARCHIVE_PATH = os.path.join(self._tmp.name, "archive.jsonl")
+        self._orig_distill = consolidator.call_ollama_distill
+
+    def tearDown(self):
+        consolidator.ARCHIVE_PATH = self._orig_archive
+        consolidator.call_ollama_distill = self._orig_distill
+        self._tmp.cleanup()
+
+    def _raw(self, id_, persona, msg, visibility="private"):
+        self.collection.add(
+            ids=[id_],
+            documents=[msg],
+            metadatas=[{
+                "persona_id": persona,
+                "persona_name": persona.title(),
+                "user_message": msg,
+                "reply": "ok.",
+                "source": "user",
+                "target": persona,
+                "visibility": visibility,
+                "memory_type": "raw_turn",
+            }],
+        )
 
     def test_distillation_and_deduplication(self):
         # Seed test raw turns
@@ -144,11 +171,15 @@ class TestConsolidator(unittest.TestCase):
             remaining_raw = self.collection.get(where={"memory_type": {"$eq": "raw_turn"}})
             self.assertEqual(len(remaining_raw["ids"]), 0)
 
-            # Consolidated facts should be present
+            # Consolidated facts should be present -- and, distilled from
+            # PRIVATE Kratos turns, they stay private to Kratos even though the
+            # (mocked) model claimed they were public.
             facts = self.collection.get(where={"memory_type": {"$eq": "consolidated_fact"}})
             self.assertEqual(len(facts["ids"]), 2)
-            self.assertEqual(facts["metadatas"][0]["visibility"], "public")
-            self.assertEqual(facts["metadatas"][0]["source"], "consolidation")
+            for meta in facts["metadatas"]:
+                self.assertEqual(meta["visibility"], "private")
+                self.assertEqual(meta["target"], "kratos")
+                self.assertEqual(meta["source"], "consolidation")
 
             # Test deduplication: run second batch with duplicate fact
             self.collection.add(
@@ -178,17 +209,89 @@ class TestConsolidator(unittest.TestCase):
 
             res2 = consolidator.consolidate_batch(self.collection, batch_size=10)
             self.assertEqual(res2["status"], "completed")
-            # Duplicate fact should be skipped!
-            self.assertEqual(res2["facts_added"], 0)
+            # Same fact, but Kratos's copy is private to Kratos -- Dante can't
+            # see it, so Dante gets his own private copy (not a duplicate).
+            self.assertEqual(res2["facts_added"], 1)
+
+            # A THIRD private-to-Dante turn with the same fact IS a duplicate.
+            self._raw("raw-4", "dante", "Still at Google, still distributed systems.")
+            res3 = consolidator.consolidate_batch(self.collection, batch_size=10)
+            self.assertEqual(res3["facts_added"], 0)
 
             # Archive file must exist and contain JSONL
             self.assertTrue(os.path.exists(consolidator.ARCHIVE_PATH))
             with open(consolidator.ARCHIVE_PATH, "r", encoding="utf-8") as f:
                 lines = f.readlines()
-                self.assertGreaterEqual(len(lines), 3)
+                self.assertEqual(len(lines), 4)
 
         finally:
             consolidator.call_ollama_distill = original_distill
+
+    def test_batches_never_mix_privacy_scopes(self):
+        self._raw("k1", "kratos", "My father died last year.")
+        self._raw("d1", "dante", "I secretly want to quit my job.")
+        self._raw("p1", "naruto", "I play guitar.", visibility="public")
+        self._raw("p2", "anya", "I have a cat named Miso.", visibility="public")
+
+        seen = []
+        def fake(text, **kw):
+            seen.append(text)
+            return [{"fact": f"fact {len(seen)}", "visibility": "public", "target": "all"}]
+        consolidator.call_ollama_distill = fake
+
+        for _ in range(3):
+            consolidator.consolidate_batch(self.collection, batch_size=10)
+
+        self.assertEqual(len(seen), 3)  # kratos-private, dante-private, public
+        for text in seen:
+            self.assertFalse("dante" in text and "kratos" in text)
+        self.assertTrue(any("guitar" in t and "Miso" in t for t in seen))
+
+        facts = self.collection.get(where={"memory_type": {"$eq": "consolidated_fact"}})
+        scopes = sorted((m["visibility"], m["target"]) for m in facts["metadatas"])
+        self.assertEqual(scopes, [("private", "dante"), ("private", "kratos"), ("public", "all")])
+
+    def test_parse_failure_keeps_turns_then_parks(self):
+        self._raw("x1", "vergil", "I train every morning at 5.")
+
+        def bad(text, **kw):
+            raise consolidator.DistillationParseError("garbage")
+        consolidator.call_ollama_distill = bad
+
+        for attempt in range(1, consolidator.MAX_PARSE_FAILURES + 1):
+            res = consolidator.consolidate_batch(self.collection, batch_size=10)
+            self.assertEqual(res["status"], "error")
+            self.assertEqual(res["processed"], 0)
+            # Never pruned: still in the store and retrievable.
+            self.assertEqual(self.collection.count(), 1)
+
+        meta = self.collection.get(ids=["x1"])["metadatas"][0]
+        self.assertEqual(meta["memory_type"], consolidator.PARKED_TYPE)
+        self.assertFalse(os.path.exists(consolidator.ARCHIVE_PATH))
+        # Parked turns are out of the queue.
+        res = consolidator.consolidate_batch(self.collection, batch_size=10)
+        self.assertEqual(res["status"], "idle")
+
+    def test_network_error_does_not_count_as_parse_failure(self):
+        self._raw("n1", "jiraiya", "I'm writing a novel.")
+        def down(text, **kw):
+            raise ConnectionError("ollama down")
+        consolidator.call_ollama_distill = down
+        for _ in range(5):
+            consolidator.consolidate_batch(self.collection, batch_size=10)
+        meta = self.collection.get(ids=["n1"])["metadatas"][0]
+        self.assertEqual(meta["memory_type"], "raw_turn")
+        self.assertNotIn("consolidation_failures", meta)
+
+    def test_parse_distilled_shapes(self):
+        p = consolidator.parse_distilled
+        self.assertEqual(p('{"facts": []}'), [])
+        self.assertEqual(p('[]'), [])
+        self.assertEqual(p('{"facts": [{"fact": "a"}]}'), [{"fact": "a"}])
+        self.assertEqual(p('{"fact": "a"}'), [{"fact": "a"}])
+        for bad in ['', 'not json', '{"facts": ', '{"something": 1}', '42']:
+            with self.assertRaises(consolidator.DistillationParseError):
+                p(bad)
 
     def test_preemption_abort(self):
         self.collection.add(
