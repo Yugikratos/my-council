@@ -28,12 +28,12 @@ function activePersona() {
 }
 
 const PERSONA_PLACEHOLDERS = {
-  kratos: "Speak.",
-  dante: "Say something cool...",
-  vergil: "State your purpose.",
-  jiraiya: "What's on your mind?",
-  naruto: "Let's talk, believe it!",
-  anya: "Tell Anya secret thoughts...",
+  heracles: "Speak plainly.",
+  hermes: "What's the deal?",
+  athena: "State your goal.",
+  prometheus: "What's on your mind?",
+  apollo: "Tell me something good!",
+  hestia: "How are you, really?",
   auto: "Address the Council...",
 };
 
@@ -45,7 +45,7 @@ function applyTheme(id) {
   });
   appEl.classList.add(`theme-${id}`);
   if (inputEl) {
-    inputEl.placeholder = PERSONA_PLACEHOLDERS[id] || "Speak.";
+    inputEl.placeholder = PERSONA_PLACEHOLDERS[id] || "Speak plainly.";
   }
 }
 

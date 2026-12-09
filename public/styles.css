@@ -260,107 +260,107 @@
 
 /* Character Specific Theme Overrides */
 
-/* Kratos - Spartan Runic Stone */
-.theme-kratos {
-  --bg: #0c0c0d;
-  --panel: rgba(18, 18, 20, 0.92);
-  --user: #1c1e21;
-  --persona: #221210;
-  --persona-border: #8b1e10;
-  --text: #dfdbd7;
-  --muted: #7f7a75;
-  --accent: #8b1e10;
+/* Heracles - Bronze & Lion-Gold */
+.theme-heracles {
+  --bg: #110d09;
+  --panel: rgba(24, 18, 13, 0.92);
+  --user: #2b2117;
+  --persona: #281b10;
+  --persona-border: #cd853f;
+  --text: #f0e3d0;
+  --muted: #9e876f;
+  --accent: #d4963a;
   --title-font: 'MedievalSharp', 'Cinzel', Georgia, serif;
   --text-font: 'Pixelify Sans', sans-serif;
-  --chat-border: 2px solid #5a140b;
-  --chat-glow: 0 10px 40px rgba(139, 30, 16, 0.25);
-  --scrollbar-thumb: #331512;
+  --chat-border: 2px solid #9c6626;
+  --chat-glow: 0 10px 40px rgba(212, 150, 58, 0.25);
+  --scrollbar-thumb: #4a351e;
 }
 
-/* Dante - Gothic Rebellion / Red Leather */
-.theme-dante {
-  --bg: #0e0406;
-  --panel: rgba(24, 7, 11, 0.92);
-  --user: #260d15;
-  --persona: #330811;
-  --persona-border: #ff2a5f;
-  --text: #fae1e6;
-  --muted: #9d6874;
-  --accent: #ff2a5f;
+/* Hermes - Silver & Sky Blue */
+.theme-hermes {
+  --bg: #071018;
+  --panel: rgba(12, 23, 34, 0.92);
+  --user: #142a3d;
+  --persona: #112438;
+  --persona-border: #5bc0f8;
+  --text: #e4f3fc;
+  --muted: #84a9c4;
+  --accent: #5bc0f8;
   --title-font: 'Cinzel Decorative', Impact, sans-serif;
   --text-font: 'Pixelify Sans', sans-serif;
-  --chat-border: 1.5px solid #ff2a5f;
-  --chat-glow: 0 10px 40px rgba(255, 42, 95, 0.3);
-  --scrollbar-thumb: #47111e;
+  --chat-border: 1.5px solid #8ecae6;
+  --chat-glow: 0 10px 40px rgba(91, 192, 248, 0.28);
+  --scrollbar-thumb: #1f405c;
 }
 
-/* Vergil - Cold Blue Crystal Cathedral */
-.theme-vergil {
-  --bg: #040910;
-  --panel: rgba(8, 16, 28, 0.92);
-  --user: #0d1b30;
-  --persona: #0a233e;
-  --persona-border: #00a8ff;
-  --text: #dbeaf5;
-  --muted: #739ac2;
-  --accent: #00a8ff;
+/* Athena - Olive & Slate */
+.theme-athena {
+  --bg: #0b0f12;
+  --panel: rgba(17, 23, 27, 0.92);
+  --user: #1e282e;
+  --persona: #192420;
+  --persona-border: #8da06e;
+  --text: #e3eae2;
+  --muted: #8b9a94;
+  --accent: #95ab73;
   --title-font: 'Cinzel', 'Times New Roman', serif;
   --text-font: 'VT323', monospace;
-  --chat-border: 1.5px solid #00a8ff;
-  --chat-glow: 0 10px 40px rgba(0, 168, 255, 0.3);
-  --scrollbar-thumb: #112d52;
+  --chat-border: 1.5px solid #6b7d53;
+  --chat-glow: 0 10px 40px rgba(149, 171, 115, 0.24);
+  --scrollbar-thumb: #2b3832;
 }
 
-/* Jiraiya - Sage Toad Scroll */
-.theme-jiraiya {
-  --bg: #15120e;
-  --panel: rgba(32, 27, 20, 0.92);
-  --user: #312a1f;
-  --persona: #222e22;
-  --persona-border: #5b784c;
-  --text: #ecdcb9;
-  --muted: #9d8e72;
-  --accent: #5b784c;
+/* Prometheus - Ember Orange & Charcoal */
+.theme-prometheus {
+  --bg: #0f0e0e;
+  --panel: rgba(24, 21, 20, 0.92);
+  --user: #292422;
+  --persona: #291711;
+  --persona-border: #e86a28;
+  --text: #f0dfd5;
+  --muted: #9a867c;
+  --accent: #ff7b33;
   --title-font: 'Rye', Georgia, serif;
   --text-font: 'Pixelify Sans', sans-serif;
-  --chat-border: 2px dashed #5b784c;
-  --chat-glow: 0 10px 40px rgba(91, 120, 76, 0.25);
-  --scrollbar-thumb: #3a3224;
+  --chat-border: 2px dashed #e86a28;
+  --chat-glow: 0 10px 40px rgba(232, 106, 40, 0.25);
+  --scrollbar-thumb: #45291d;
 }
 
-/* Naruto - Hyperactive Leaf Orange */
-.theme-naruto {
-  --bg: #1a0d04;
-  --panel: rgba(38, 21, 9, 0.92);
-  --user: #392211;
-  --persona: #0c293c;
-  --persona-border: #2bb5ff;
-  --text: #ffe2cf;
-  --muted: #b99275;
-  --accent: #ff781e;
-  --title-font: 'Permanent Marker', 'Comic Sans MS', sans-serif;
+/* Apollo - Gold & Sunlight */
+.theme-apollo {
+  --bg: #171206;
+  --panel: rgba(34, 26, 9, 0.92);
+  --user: #382b10;
+  --persona: #2f2308;
+  --persona-border: #ffd147;
+  --text: #fff4d1;
+  --muted: #c7ab6c;
+  --accent: #ffc82c;
+  --title-font: 'Cinzel Decorative', 'Cinzel', serif;
   --text-font: 'Pixelify Sans', sans-serif;
-  --chat-border: 1.5px solid #ff781e;
-  --chat-glow: 0 10px 40px rgba(255, 120, 30, 0.3);
-  --scrollbar-thumb: #442a17;
+  --chat-border: 1.5px solid #ffc82c;
+  --chat-glow: 0 10px 40px rgba(255, 200, 44, 0.28);
+  --scrollbar-thumb: #4e3b14;
 }
 
-/* Anya - Cute Pastel Star Peanut */
-.theme-anya {
-  --bg: #140d12;
-  --panel: rgba(31, 20, 27, 0.92);
-  --user: #2d1828;
-  --persona: #3b1933;
-  --persona-border: #f48fb1;
-  --text: #fae0ea;
-  --muted: #b18ea6;
-  --accent: #f48fb1;
+/* Hestia - Hearth Amber & Cream */
+.theme-hestia {
+  --bg: #18110c;
+  --panel: rgba(36, 25, 18, 0.92);
+  --user: #38251a;
+  --persona: #321f13;
+  --persona-border: #e8a45c;
+  --text: #fdf2e3;
+  --muted: #bf9d7e;
+  --accent: #f0a856;
   --title-font: 'Quicksand', sans-serif;
   --text-font: 'Pixelify Sans', sans-serif;
-  --border-radius: 24px; /* More rounded bubbles and container for cute theme */
-  --chat-border: 1.5px solid #f48fb1;
-  --chat-glow: 0 10px 40px rgba(244, 143, 177, 0.3);
-  --scrollbar-thumb: #3b2231;
+  --border-radius: 24px;
+  --chat-border: 1.5px solid #e8a45c;
+  --chat-glow: 0 10px 40px rgba(240, 168, 86, 0.28);
+  --scrollbar-thumb: #4a3121;
 }
 
 * {
@@ -407,7 +407,7 @@ select {
   min-width: 300px;
   height: 100%;
   display: flex;
-  align-items: flex-end; /* Align bottom so Kratos sits flush on the taskbar */
+  align-items: flex-end; /* Align bottom so the avatar sits flush on the taskbar */
   justify-content: center;
   position: relative;
   overflow: visible; /* Let pixel contour glow spill out naturally */
@@ -958,33 +958,33 @@ select {
   z-index: 1;
 }
 
-.theme-kratos .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%238b1e10' stroke-width='2.5'%3E%3Ccircle cx='50' cy='50' r='30' stroke-dasharray='4 2'/%3E%3Cpath d='M20 20 L80 80 M80 20 L20 80'/%3E%3C/svg%3E");
-  opacity: 0.12;
+.theme-heracles .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23d4963a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M68 18 C75 22 78 30 70 38 L34 78 C30 82 24 81 21 78 C18 75 18 69 22 65 L60 25 C63 20 65 17 68 18 Z'/%3E%3Ccircle cx='66' cy='27' r='2.5' fill='%23d4963a'/%3E%3Ccircle cx='58' cy='35' r='2' fill='%23d4963a'/%3E%3Ccircle cx='72' cy='33' r='2' fill='%23d4963a'/%3E%3C/svg%3E");
+  opacity: 0.14;
 }
 
-.theme-dante .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ff2a5f' stroke-width='2.5'%3E%3Ccircle cx='50' cy='40' r='15'/%3E%3Cpath d='M40 38 L60 38 M45 48 L55 48'/%3E%3Cpath d='M15 15 L85 85 M85 15 L15 85'/%3E%3C/svg%3E");
-  opacity: 0.12;
+.theme-hermes .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%235bc0f8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='50' y1='18' x2='50' y2='86'/%3E%3Ccircle cx='50' cy='22' r='4'/%3E%3Cpath d='M50 22 C35 12 20 16 14 26 C24 24 34 26 42 30'/%3E%3Cpath d='M50 22 C65 12 80 16 86 26 C76 24 66 26 58 30'/%3E%3Cpath d='M50 76 C34 68 66 58 50 48 C34 40 66 32 50 26'/%3E%3Cpath d='M50 76 C66 68 34 58 50 48 C66 40 34 32 50 26'/%3E%3C/svg%3E");
+  opacity: 0.14;
 }
 
-.theme-vergil .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%2300a8ff' stroke-width='2.5'%3E%3Cpath d='M10 90 L90 10 M35 45 L65 55'/%3E%3Cpolygon points='50,20 80,50 50,80 20,50'/%3E%3C/svg%3E");
-  opacity: 0.12;
+.theme-athena .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%2395ab73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 30 L40 36 L60 36 L68 30 L70 54 C70 68 60 78 50 80 C40 78 30 68 30 54 Z'/%3E%3Ccircle cx='42' cy='46' r='6'/%3E%3Ccircle cx='58' cy='46' r='6'/%3E%3Cpath d='M48 53 L50 58 L52 53'/%3E%3Cpath d='M40 78 L36 86 M60 78 L64 86'/%3E%3C/svg%3E");
+  opacity: 0.14;
 }
 
-.theme-jiraiya .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%235b784c' stroke-width='2.5'%3E%3Crect x='25' y='20' width='50' height='60' rx='5'/%3E%3Ccircle cx='50' cy='50' r='10'/%3E%3Cline x1='15' y1='20' x2='15' y2='80' stroke-width='4'/%3E%3Cline x1='85' y1='20' x2='85' y2='80' stroke-width='4'/%3E%3C/svg%3E");
-  opacity: 0.12;
+.theme-prometheus .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ff7b33' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 16 C62 30 66 44 58 54 C60 46 56 42 52 44 C54 34 48 26 50 16 Z'/%3E%3Cpath d='M50 26 C38 36 36 52 46 58 C56 62 64 52 62 42'/%3E%3Crect x='20' y='68' width='22' height='12' rx='6'/%3E%3Crect x='58' y='68' width='22' height='12' rx='6'/%3E%3Cpath d='M44 74 L48 70 M56 74 L52 78'/%3E%3C/svg%3E");
+  opacity: 0.14;
 }
 
-.theme-naruto .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ff781e' stroke-width='3'%3E%3Cpath d='M50 50 A 20 20 0 1 0 70 50 A 15 15 0 1 0 55 50 A 10 10 0 1 0 50 50' /%3E%3C/svg%3E");
-  opacity: 0.12;
+.theme-apollo .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23ffc82c' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='50' cy='50' r='16'/%3E%3Cline x1='50' y1='14' x2='50' y2='26'/%3E%3Cline x1='50' y1='74' x2='50' y2='86'/%3E%3Cline x1='14' y1='50' x2='26' y2='50'/%3E%3Cline x1='74' y1='50' x2='86' y2='50'/%3E%3Cline x1='24' y1='24' x2='33' y2='33'/%3E%3Cline x1='67' y1='67' x2='76' y2='76'/%3E%3Cline x1='76' y1='24' x2='67' y2='33'/%3E%3Cline x1='33' y1='67' x2='24' y2='76'/%3E%3C/svg%3E");
+  opacity: 0.14;
 }
 
-.theme-anya .chat-container::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23f48fb1' stroke-width='2.5'%3E%3Ccircle cx='35' cy='50' r='15'/%3E%3Ccircle cx='65' cy='50' r='15'/%3E%3Cpath d='M20 30 L30 40 M80 30 L70 40'/%3E%3Ccircle cx='50' cy='70' r='8'/%3E%3C/svg%3E");
+.theme-hestia .chat-container::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23f0a856' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='50' cy='54' r='28'/%3E%3Cpath d='M50 32 C60 44 62 56 54 66 C56 58 52 54 48 56 C50 48 45 40 50 32 Z'/%3E%3Cpath d='M50 40 C40 48 40 62 50 68 C58 70 62 62 60 54'/%3E%3Cpath d='M32 74 L68 74'/%3E%3C/svg%3E");
   opacity: 0.15;
 }
 
