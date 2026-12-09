@@ -21,7 +21,7 @@ test("tts-pipeline processes sentences in strict FIFO order with single concurre
   function mockRegisterAudio(utteranceId, seq, path) {}
 
   const pipeline = createTtsPipeline({
-    personaId: "kratos",
+    personaId: "heracles",
     utteranceId: "test-utt",
     onAudioReady: (evt) => events.push(evt),
     synthesizeFn: mockSynthesize,
@@ -53,7 +53,7 @@ test("tts-pipeline cancellation drops remaining queue", async () => {
   }
 
   const pipeline = createTtsPipeline({
-    personaId: "kratos",
+    personaId: "heracles",
     utteranceId: "cancel-utt",
     onAudioReady: (evt) => events.push(evt),
     synthesizeFn: mockSynthesize,

@@ -2,7 +2,7 @@
 
 ## Vision
 
-A local-first desktop AI companion app where six anime/gaming character personas live on the user's desktop, share a unified persistent memory, are aware of each other, and offer different perspectives on the user's life. Each persona has a distinct personality, voice, and visual design, and remembers everything across sessions. Built for personal use — not commercial. The point is companionship and perspective, not productivity (productivity may come much later).
+A local-first desktop AI companion app where six Greek-myth personas live on the user's desktop, share a unified persistent memory, are aware of each other, and offer different perspectives on the user's life. Each persona has a distinct personality, voice, and visual design, and remembers everything across sessions. Built for personal use — not commercial. The point is companionship and perspective, not productivity (productivity may come much later).
 
 ## Naming
 
@@ -11,21 +11,27 @@ A local-first desktop AI companion app where six anime/gaming character personas
 - Name was chosen to be open-ended so personas can be added/swapped later without the name breaking (rejected "Hexad" for locking in at six)
 - Repo: `my-council` (public)
 
-## The Six Personas
+## The Six Personas (the Greek Council)
 
-1. **Kratos** (God of War) — brutal warrior, gruff, direct, carries deep trauma, speaks plainly and sparingly
-2. **Dante** (Devil May Cry) — cocky fighter, witty, playful, sarcastic, keeps things light even when serious
-3. **Vergil** (Devil May Cry) — cold strategist, ambitious, calculating, controlled, values power and discipline
-4. **Jiraiya** (Naruto) — wise mentor, philosophical, patient, roguish, offers perspective and guidance
-5. **Naruto** (Naruto) — optimistic, determined, never gives up, believes in people, brings energy and encouragement
-6. **Anya** (Spy x Family) — playful caretaker, curious, innocent, warm, genuinely wants to help
+1. **Heracles** — the warrior: blunt, steady, carries deep guilt, frames hard things as labors to finish ("one labor at a time")
+2. **Hermes** — the trickster: cocky, witty, sarcastic, fast; finds the clever shortcut and keeps things light
+3. **Athena** — the strategist: calm, precise, a little proud; turns problems into plans, values skill over luck
+4. **Prometheus** — the mentor: patient, philosophical, wry about his suffering; foresight, believes in humans
+5. **Apollo** — the optimist: radiant, encouraging, never gives up on you ("the sun comes up every morning")
+6. **Hestia** — the caretaker: warm, gentle, curious; asks if you have eaten and slept, keeps the peace
 
-> Personas are swappable later — the architecture treats them as configurable slots, not hardcoded. Known watch-item: Kratos and Vergil both occupy a "cold/serious/burdened" register and may feel too similar in practice; candidate replacements if needed include Sephiroth, Aizen, or Itachi. Dante and Vergil being from the same universe is fine — their personalities are opposites.
+Each speaks modern plain English (no thee/thou). Inter-member relationships come from myth (Heracles freed Prometheus; Hermes stole Apollo's cattle; Athena guided Heracles), which gives the ensemble real texture. Shared voice rules live in `server/personas/_voice.js`; each member is one file registered in `server/personas/index.js`, with optional `aliases` (e.g. "Hercules") the router also accepts.
+
+### Why Greek myth (decided 2026-12)
+
+The original cast was anime/game characters (Kratos, Dante, Vergil, Jiraiya, Naruto, Anya). It was replaced because: (1) not everyone recognises them; (2) the repo and avatars are public and those characters are others' IP; Greek myth is public domain. Alternatives considered and rejected: **emotions** (single-note advisors, and anything built reads as *Inside Out*); **seven deadly sins** (all-vice cast — role-play research shows fidelity drops as a character's morality drops, and vices give jokes, not perspective); **original characters** (a name that carries no meaning gives a 4B model nothing to lean on — research shows anonymised names hurt role-play); **Indian epic figures** (excellent role fits — Karna, Chanakya, Birbal — but lower global recognition and more religious sensitivity; living deities were ruled out entirely). The six *roles* were kept; only the faces changed. Kratos/Vergil's register overlap is resolved: Heracles endures, Athena plans.
+
+Migration: `memory-service/migrate_v3_greek.py` remapped stored memories (`kratos→heracles`, `dante→hermes`, `vergil→athena`, `jiraiya→prometheus`, `naruto→apollo`, `anya→hestia`) and tagged old turns with `legacy_persona`; `server/context.js` then uses the user's words from those turns but never the old character's reply, so no old voice bleeds into a new member.
 
 ## Core Behavior Rules
 
 - All six personas SHARE one unified memory pool — what the user tells one, the others can know
-- Each persona is AWARE the other five exist and may reference them (e.g. "Naruto would tell you to push on, but I say rest")
+- Each persona is AWARE the other five exist and may reference them (e.g. "Apollo would tell you to push on, but I say rest")
 - This creates an "ensemble / council of voices" feel, not six isolated chatbots
 - Each persona stays fully in character — voice, tone, worldview, quirks drawn from source material
 - Each launch loads ONE persona (random by default) that appears as a desktop avatar
@@ -41,11 +47,11 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 5. **Memory Retrieval Safeguards:**
    - **Greeting Filter:** Generic greetings (e.g. "hi", "hey", "sup") are filtered out of memory retrieval entirely to prevent irrelevant past memories from loading into the context.
    - **Semantic Distance Threshold:** A cosine similarity threshold of `0.7` is enforced in `server/memory.js`. Any retrieved memory with a distance higher than `0.7` is dropped as semantically unrelated.
-   - **Database-Style Context Injection:** Memories are injected as structured dry logs (e.g. `[DATABASE MEMORY LOGS - User to Kratos: "..."]`), explicitly instructing the LLM to treat them as background facts and never to blurt them out unprompted.
+   - **Database-Style Context Injection:** Memories are injected as structured dry logs (e.g. `[DATABASE MEMORY LOGS - User to Heracles: "..."]`), explicitly instructing the LLM to treat them as background facts and never to blurt them out unprompted.
 6. **Context Isolation (Conversation Isolation):**
    - Active chat logs sent to the LLM are isolated: the assistant history **only** contains turns between the user and the active persona.
    - User turns addressed to other personas are formatted as a dry background block (`[OBSERVED HISTORY]`) at the top of the prompt.
-   - This completely stops semantic leakage (e.g., Naruto answering queries addressed to Kratos) while retaining shared awareness.
+   - This completely stops semantic leakage (e.g., Apollo answering queries addressed to Heracles) while retaining shared awareness.
 7. **Character Reference Constraints:**
    - Personas must not mention other members unless the user explicitly brings them up first, preventing random hyper-fixation.
 
@@ -91,7 +97,7 @@ CLAUDE.md originally named MemPalace. After evaluation we build directly on **Ch
 
 Implementation: a small local **Python FastAPI service** (`memory-service/`) wraps a ChromaDB `PersistentClient` and exposes `POST /store`, `POST /retrieve`, `GET /health`. The Node/Express app calls it over localhost (chosen over per-call Python subprocesses so the embedding model + DB client load once, and over Chroma's own server to keep embeddings local in Python). Embeddings use the local all-MiniLM-L6-v2 (ONNX, CPU) — no cloud, and the GPU stays free for Gemma. ChromaDB is pinned to **1.5.9** (its Rust core ships prebuilt Windows wheels — no C++ build tools, unlike the 0.5.x line that needs `chroma-hnswlib`), and persistence is verified by a restart test. Runs on a dedicated **Python 3.12 venv** (the machine's Python 3.14 is too new for ChromaDB's native deps to have prebuilt Windows wheels).
 
-Critical reuse: retrieved memories from other personas are injected as *attributed reference context* (e.g. `In an earlier session, Kratos said: "…"`), never in the assistant role — the same rule that fixed in-session voice-bleed (`server/context.js`), so the memory layer cannot reintroduce that bug.
+Critical reuse: retrieved memories from other personas are injected as *attributed reference context* (e.g. `In an earlier session, Heracles said: "…"`), never in the assistant role — the same rule that fixed in-session voice-bleed (`server/context.js`), so the memory layer cannot reintroduce that bug.
 
 ### Shared memory + inter-persona awareness is the differentiator
 
@@ -125,7 +131,7 @@ Eventually each persona could map to a different model tier matching their chara
 ### Voices
 
 - Free local TTS only (no paid voice services, no licensing of real VA voices)
-- Match each persona's vibe as closely as possible via voice selection + pitch/speed tweaks (e.g. deep/gravelly for Kratos, lighter/younger for Anya)
+- Match each persona's vibe as closely as possible via voice selection + pitch/speed tweaks (e.g. deep/gravelly for Heracles, quick/bright for Hermes, cool British for Athena, warm for Hestia)
 - Accepted tradeoff: not the authentic voice-actor voices, but character-appropriate and free
 - **Status (implemented):** local **Piper** TTS speaks each reply (`server/tts.js`), with a per-persona voice map in `server/config.js` (`tts.voices`) tuning `length_scale`, `noise_scale`/`noise_w`, and `pitch`. Pitch shifting uses optional ffmpeg as a post-pass. Everything fails soft — no `piper.exe`/voices or no ffmpeg just degrades to text or un-shifted audio, never an error. Synthesis is CPU-side so the GPU stays free for Gemma. The client queues and plays clips via `public/voice.js`, which also drives the talking-state avatar swap. See README → "Local TTS — Piper".
 
@@ -176,7 +182,7 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 
 ### 2. Three-Tier Zero-VRAM Semantic Router
 - **Constraint:** GTX 1650 (4GB VRAM) cannot support a second quantized LLM without severe paging thrash.
-- **Tier 1 (Lexical Parser, `server/router.js`):** Regex scan (<1ms) for `@kratos`, `@dante`, vocatives (*"Hey Dante,"*, *"Kratos: ..."*), and directives (*"Ask Vergil"*, *"What would Naruto think"*).
+- **Tier 1 (Lexical Parser, `server/router.js`):** Regex scan (<1ms) for `@heracles`, `@hermes`, vocatives (*"Hey Hermes,"*, *"Athena: ..."*), and directives (*"Ask Athena"*, *"What would Apollo think"*). Names and aliases (e.g. *"Hercules"*) come from the persona registry, never a hard-coded list.
 - **Tier 2 (In-Memory Semantic Router, `memory-service/router.py`):** Reuses the already-loaded `all-MiniLM-L6-v2` ONNX embedding model to compute cosine similarity against pre-computed persona anchor matrices in <15ms on CPU with 0MB extra VRAM.
 - **Tier 3 (Sticky Speaker Inertia):** Short follow-ups (< 4 words, e.g. *"Why?"*, *"Tell me more"*) or low-confidence matches (< 0.35) stick to the active speaker, preventing conversational whiplash.
 - **UI Integration:** "⚡ Council" auto-route button in header picker; emits `{ type: "route", personaId, displayName }` to dynamically update avatar and theme.

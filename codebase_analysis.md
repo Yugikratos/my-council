@@ -117,7 +117,7 @@ To prepare output for TTS and voice playback, the server uses a multi-layered sa
 [Piper TTS Synthesizer] (runs on CPU per sentence using .onnx voice models)
            │
            ▼
-[FFmpeg Pitch Shifter] (shifts pitch down for Kratos/Vergil without altering speed)
+[FFmpeg Pitch Shifter] (shifts pitch down for Heracles/Prometheus without altering speed)
            │
            ▼
 [Audio SSE Frame] (emits url link to GET /api/tts?id=...&seq=...)
@@ -125,7 +125,7 @@ To prepare output for TTS and voice playback, the server uses a multi-layered sa
 
 - **Streaming Token Sanitizer ([server/reply-filter.js](file:///D:/my-council/server/reply-filter.js)):** Restricts output to voice-only. It strips stage directions, actions, double quotes, and asterisks. It caps sentences to 4, holding back unclosed brackets/stars mid-stream to avoid taking back streamed content.
 - **TTS Synthesis ([server/tts.js](file:///D:/my-council/server/tts.js)):** Synthesizes sentences asynchronously.
-- **FFmpeg Post-processing ([server/tts.js](file:///D:/my-council/server/tts.js)):** Shifts sample rate (`asetrate`) and duration (`atempo`) dynamically to pitch-shift the voice down (creating Kratos's gravelly tone) or up (creating Anya's child-like tone).
+- **FFmpeg Post-processing ([server/tts.js](file:///D:/my-council/server/tts.js)):** Shifts sample rate (`asetrate`) and duration (`atempo`) dynamically to pitch-shift the voice down (creating Heracles's gravelly tone) or up (lifting Hermes and Apollo slightly).
 - **Audio Pre-warming ([server/tts.js](file:///D:/my-council/server/tts.js)):** Synthesizes a throwaway phrase (*"Ready."*) for the default persona at server boot to cache the voice model in OS RAM, avoiding a startup delay on the first user query.
 
 ---
@@ -136,12 +136,12 @@ The active personas are defined in JS files inside `server/personas/` and regist
 
 | Persona ID | Display Name | Voice Model (ONNX) | Speed (`length_scale`) | Expressiveness (`noise_scale`) | Pitch Shift (`pitch`) | Vibe Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **kratos** | Kratos | `en_GB-alan-medium.onnx` | `1.30` (Very slow) | `0.60` | `0.82` (Deepened) | Stern, blunt warrior, British accent, low register. |
-| **vergil** | Vergil | `en_US-ryan-medium.onnx` | `1.15` (Slow) | `0.40` (Flat) | `0.95` (Slightly deep) | Cold strategist, American accent, measured. |
-| **dante** | Dante | `en_US-joe-medium.onnx` | `0.95` (Fast) | `0.70` (Expressive) | `1.05` (Slightly high) | Cocky fighter, playful, energetic. |
-| **naruto** | Naruto | `en_US-bryce-medium.onnx` | `0.90` (Very fast) | `0.70` (Expressive) | `1.12` (Youthful) | Optimistic, hyperactive, high energy. |
-| **jiraiya** | Jiraiya | `en_US-norman-medium.onnx` | `1.10` (Measured) | `0.667` | `0.92` (Deepened) | Wise mentor, warm, philosophical weight. |
-| **anya** | Anya | `en_US-amy-medium.onnx` | `0.95` (Fast) | `0.70` | `1.30` (High child) | Playful caretaker, curious, high pitch. |
+| **heracles** | Heracles | `en_GB-alan-medium.onnx` | `1.25` (Slow) | `0.60` | `0.82` (Deepened) | Blunt warrior, British accent, low register. |
+| **hermes** | Hermes | `en_US-joe-medium.onnx` | `0.92` (Fast) | `0.75` (Expressive) | `1.05` (Slightly high) | Cocky trickster, quick and playful. |
+| **athena** | Athena | `en_GB-jenny_dioco-medium.onnx` | `1.08` (Measured) | `0.45` (Even) | `0.97` | Cool, precise strategist, British female. |
+| **prometheus** | Prometheus | `en_US-norman-medium.onnx` | `1.12` (Measured) | `0.667` | `0.90` (Deepened) | Wise mentor, warm, unhurried. |
+| **apollo** | Apollo | `en_US-bryce-medium.onnx` | `0.92` (Fast) | `0.72` (Expressive) | `1.04` (Lifted) | Radiant optimist, energetic. |
+| **hestia** | Hestia | `en_US-amy-medium.onnx` | `1.08` (Gentle) | `0.60` | `1.00` | Warm, gentle caretaker. |
 
 ---
 

@@ -169,6 +169,9 @@ def retrieve(req: RetrieveRequest):
             "target": meta.get("target"),
             "visibility": meta.get("visibility", "public"),
             "memory_type": meta.get("memory_type", "raw_turn"),
+            # Set by migrate_v3_greek.py on turns taken by a since-replaced
+            # persona; the app then uses the user's words but not that old reply.
+            "legacy_persona": meta.get("legacy_persona"),
             "distance": dist,
         }
         for meta, dist in zip(metas, dists)

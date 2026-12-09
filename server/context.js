@@ -19,7 +19,7 @@ import { getPersona } from "./personas/index.js";
  * Line-level voice-bleed guard: for memories from OTHER members we surface the
  * USER'S words (the useful fact to recall) and note only THAT the member
  * responded — never the member's verbatim reply, which a small model will copy
- * wholesale (e.g. Dante prefixing his line with Kratos's "Food. Bring it."). The
+ * wholesale (e.g. one member prefixing its line with another's verbatim reply). The
  * active persona's OWN past replies are kept verbatim — they are its own words,
  * so echoing them is in-character continuity, not plagiarism.
  *
@@ -32,6 +32,12 @@ function formatMemories(persona, memories) {
   const lines = memories.map((m) => {
     if (m.memory_type === "consolidated_fact") {
       return `- Known Fact: ${m.user_message || m.reply}`;
+    }
+    if (m.legacy_persona) {
+      // Taken by a persona the Council has since replaced (see
+      // memory-service/migrate_v3_greek.py). Its reply is in the OLD character's
+      // voice, so never show it as "you replied" — keep only the user's words.
+      return `- User said earlier: "${m.user_message}"`;
     }
     const name = m.persona_name || m.persona_id || "another member";
     if (m.target === persona.id || m.persona_id === persona.id) {

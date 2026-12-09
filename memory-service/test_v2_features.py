@@ -28,18 +28,18 @@ class TestSemanticRouter(unittest.TestCase):
 
     def test_anchor_matrices_initialized(self):
         self.assertEqual(len(self.router.persona_matrices), 6)
-        for p_id in ["kratos", "dante", "vergil", "jiraiya", "naruto", "anya"]:
+        for p_id in ["heracles", "hermes", "athena", "prometheus", "apollo", "hestia"]:
             self.assertIn(p_id, self.router.persona_matrices)
             self.assertEqual(self.router.persona_matrices[p_id].shape[1], 384)
 
     def test_semantic_routing_accuracy(self):
         cases = [
-            ("I need to focus on heavy lifting and Spartan combat discipline.", "kratos"),
-            ("Let's eat hot pizza and do some wild party tricks!", "dante"),
-            ("Show me your motivation and tactical swordsmanship.", "vergil"),
-            ("Can you give me romantic advice and wisdom on relationships?", "jiraiya"),
-            ("I'll never give up on my ninja dream, believe it!", "naruto"),
-            ("Waku waku! Are we on a secret spy adventure with peanuts?", "anya"),
+            ("I keep procrastinating on the gym, just tell me to get moving.", "heracles"),
+            ("Know any sneaky trick to get out of this boring meeting?", "hermes"),
+            ("Help me plan my exam revision schedule for the next three weeks.", "athena"),
+            ("Is it worth quitting a safe job to chase what I actually believe in?", "prometheus"),
+            ("I bombed my audition but I want to keep going, pump me up!", "apollo"),
+            ("I'm so tired and I skipped dinner again tonight.", "hestia"),
         ]
         for query, expected_persona in cases:
             res = self.router.route(query)
@@ -53,19 +53,19 @@ class TestSemanticRouter(unittest.TestCase):
 
     def test_sticky_short_queries(self):
         # Short query (< 4 words) should stick to current_persona
-        res = self.router.route("Why?", current_persona="dante")
-        self.assertEqual(res["selected_persona"], "dante")
+        res = self.router.route("Why?", current_persona="hermes")
+        self.assertEqual(res["selected_persona"], "hermes")
         self.assertEqual(res["method"], "sticky_short")
 
-        res2 = self.router.route("Tell me more.", current_persona="vergil")
-        self.assertEqual(res2["selected_persona"], "vergil")
+        res2 = self.router.route("Tell me more.", current_persona="athena")
+        self.assertEqual(res2["selected_persona"], "athena")
         self.assertEqual(res2["method"], "sticky_short")
 
     def test_low_confidence_fallback(self):
         # Gibberish or random numbers should have low similarity and fall back
-        res = self.router.route("1029384756 9988776655 44332211", current_persona="jiraiya", confidence_threshold=0.5)
+        res = self.router.route("1029384756 9988776655 44332211", current_persona="prometheus", confidence_threshold=0.5)
         if res["confidence"] < 0.5:
-            self.assertEqual(res["selected_persona"], "jiraiya")
+            self.assertEqual(res["selected_persona"], "prometheus")
             self.assertEqual(res["method"], "sticky_low_confidence")
 
 
@@ -119,22 +119,22 @@ class TestConsolidator(unittest.TestCase):
             documents=["I work at Google as a distributed systems engineer.", "I love drinking black coffee."],
             metadatas=[
                 {
-                    "persona_id": "kratos",
-                    "persona_name": "Kratos",
+                    "persona_id": "heracles",
+                    "persona_name": "Heracles",
                     "user_message": "I work at Google as a distributed systems engineer.",
                     "reply": "Good. Build strong systems.",
                     "source": "user",
-                    "target": "kratos",
+                    "target": "heracles",
                     "visibility": "private",
                     "memory_type": "raw_turn",
                 },
                 {
-                    "persona_id": "kratos",
-                    "persona_name": "Kratos",
+                    "persona_id": "heracles",
+                    "persona_name": "Heracles",
                     "user_message": "I love drinking black coffee.",
                     "reply": "Bitter, as it should be.",
                     "source": "user",
-                    "target": "kratos",
+                    "target": "heracles",
                     "visibility": "private",
                     "memory_type": "raw_turn",
                 }
@@ -172,13 +172,13 @@ class TestConsolidator(unittest.TestCase):
             self.assertEqual(len(remaining_raw["ids"]), 0)
 
             # Consolidated facts should be present -- and, distilled from
-            # PRIVATE Kratos turns, they stay private to Kratos even though the
+            # PRIVATE Heracles turns, they stay private to Heracles even though the
             # (mocked) model claimed they were public.
             facts = self.collection.get(where={"memory_type": {"$eq": "consolidated_fact"}})
             self.assertEqual(len(facts["ids"]), 2)
             for meta in facts["metadatas"]:
                 self.assertEqual(meta["visibility"], "private")
-                self.assertEqual(meta["target"], "kratos")
+                self.assertEqual(meta["target"], "heracles")
                 self.assertEqual(meta["source"], "consolidation")
 
             # Test deduplication: run second batch with duplicate fact
@@ -186,12 +186,12 @@ class TestConsolidator(unittest.TestCase):
                 ids=["raw-3"],
                 documents=["I work at Google as a systems engineer."],
                 metadatas=[{
-                    "persona_id": "dante",
-                    "persona_name": "Dante",
+                    "persona_id": "hermes",
+                    "persona_name": "Hermes",
                     "user_message": "I work at Google as a systems engineer.",
                     "reply": "Cool job!",
                     "source": "user",
-                    "target": "dante",
+                    "target": "hermes",
                     "visibility": "private",
                     "memory_type": "raw_turn",
                 }]
@@ -209,12 +209,12 @@ class TestConsolidator(unittest.TestCase):
 
             res2 = consolidator.consolidate_batch(self.collection, batch_size=10)
             self.assertEqual(res2["status"], "completed")
-            # Same fact, but Kratos's copy is private to Kratos -- Dante can't
-            # see it, so Dante gets his own private copy (not a duplicate).
+            # Same fact, but Heracles's copy is private to Heracles -- Hermes can't
+            # see it, so Hermes gets his own private copy (not a duplicate).
             self.assertEqual(res2["facts_added"], 1)
 
-            # A THIRD private-to-Dante turn with the same fact IS a duplicate.
-            self._raw("raw-4", "dante", "Still at Google, still distributed systems.")
+            # A THIRD private-to-Hermes turn with the same fact IS a duplicate.
+            self._raw("raw-4", "hermes", "Still at Google, still distributed systems.")
             res3 = consolidator.consolidate_batch(self.collection, batch_size=10)
             self.assertEqual(res3["facts_added"], 0)
 
@@ -228,10 +228,10 @@ class TestConsolidator(unittest.TestCase):
             consolidator.call_ollama_distill = original_distill
 
     def test_batches_never_mix_privacy_scopes(self):
-        self._raw("k1", "kratos", "My father died last year.")
-        self._raw("d1", "dante", "I secretly want to quit my job.")
-        self._raw("p1", "naruto", "I play guitar.", visibility="public")
-        self._raw("p2", "anya", "I have a cat named Miso.", visibility="public")
+        self._raw("k1", "heracles", "My father died last year.")
+        self._raw("d1", "hermes", "I secretly want to quit my job.")
+        self._raw("p1", "apollo", "I play guitar.", visibility="public")
+        self._raw("p2", "hestia", "I have a cat named Miso.", visibility="public")
 
         seen = []
         def fake(text, **kw):
@@ -242,17 +242,17 @@ class TestConsolidator(unittest.TestCase):
         for _ in range(3):
             consolidator.consolidate_batch(self.collection, batch_size=10)
 
-        self.assertEqual(len(seen), 3)  # kratos-private, dante-private, public
+        self.assertEqual(len(seen), 3)  # heracles-private, hermes-private, public
         for text in seen:
-            self.assertFalse("dante" in text and "kratos" in text)
+            self.assertFalse("hermes" in text and "heracles" in text)
         self.assertTrue(any("guitar" in t and "Miso" in t for t in seen))
 
         facts = self.collection.get(where={"memory_type": {"$eq": "consolidated_fact"}})
         scopes = sorted((m["visibility"], m["target"]) for m in facts["metadatas"])
-        self.assertEqual(scopes, [("private", "dante"), ("private", "kratos"), ("public", "all")])
+        self.assertEqual(scopes, [("private", "heracles"), ("private", "hermes"), ("public", "all")])
 
     def test_parse_failure_keeps_turns_then_parks(self):
-        self._raw("x1", "vergil", "I train every morning at 5.")
+        self._raw("x1", "athena", "I train every morning at 5.")
 
         def bad(text, **kw):
             raise consolidator.DistillationParseError("garbage")
@@ -273,7 +273,7 @@ class TestConsolidator(unittest.TestCase):
         self.assertEqual(res["status"], "idle")
 
     def test_network_error_does_not_count_as_parse_failure(self):
-        self._raw("n1", "jiraiya", "I'm writing a novel.")
+        self._raw("n1", "prometheus", "I'm writing a novel.")
         def down(text, **kw):
             raise ConnectionError("ollama down")
         consolidator.call_ollama_distill = down
@@ -298,12 +298,12 @@ class TestConsolidator(unittest.TestCase):
             ids=["raw-abort"],
             documents=["Some raw message"],
             metadatas=[{
-                "persona_id": "anya",
-                "persona_name": "Anya",
+                "persona_id": "hestia",
+                "persona_name": "Hestia",
                 "user_message": "Some raw message",
                 "reply": "Waku waku",
                 "source": "user",
-                "target": "anya",
+                "target": "hestia",
                 "visibility": "private",
                 "memory_type": "raw_turn",
             }]

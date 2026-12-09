@@ -31,7 +31,7 @@ What works now:
   missing, so it never breaks on a persona that only has a base image.
 - **Local voice — both ways (optional, fail-soft):**
   - **TTS (out):** each reply is spoken aloud by local **Piper**, with a
-    per-persona voice (deep/slow for Kratos, lighter for Anya) and optional ffmpeg
+    per-persona voice (deep/slow for Heracles, quick for Hermes) and optional ffmpeg
     pitch-shift. (See [Local TTS — Piper](#local-tts--piper-optional).)
   - **STT (in):** tap the 🎤 to talk instead of type. A local **faster-whisper**
     service transcribes your speech; a silence detector auto-stops and submits,
@@ -39,8 +39,8 @@ What works now:
     [Voice input — faster-whisper](#voice-input--faster-whisper-optional).)
   - Both are fully optional and degrade gracefully: with no Piper binary, no voice
     models, or the STT service down, the app just runs text-only and never errors.
-- All six personas — Kratos, Dante, Vergil, Jiraiya, Naruto, Anya — each in
-  character and aware it is one of the Council
+- All six personas of the Greek Council — Heracles, Hermes, Athena, Prometheus,
+  Apollo, Hestia — each in character and aware it is one of the Council
 - Header persona picker; switching keeps one continuous, correctly-attributed
   transcript (only the active persona ever occupies the assistant role)
 - **Shared long-term memory** across sessions via local ChromaDB: each exchange
@@ -75,7 +75,7 @@ My Council v2 upgrades the system to an enterprise-grade multi-agent runtime, ad
    │  [User Input]                                                                 │
    │        │                                                                      │
    │        ▼                                                                      │
-   │  [Tier 1: Lexical Parser (<1ms)] ──(Match: @kratos, "Hey Dante")──► [Route]  │
+   │  [Tier 1: Lexical Parser (<1ms)] ──(Match: @athena, "Hey Hermes")──► [Route]  │
    │        │ (No match)                                                           │
    │        ▼                                                                      │
    │  [Tier 2: ONNX Semantic Router (<15ms, CPU)] ──► Cosine vs Persona Anchors   │
@@ -140,10 +140,10 @@ My Council v2 upgrades the system to an enterprise-grade multi-agent runtime, ad
    - Primitive metadata attributes (`source`, `target`, `visibility`, `memory_type`, `schema_version: 2`) partition the vector space without crashing ChromaDB's primitive-only constraint.
    - Vector retrieval enforces boolean `$or` filtering at query time:
      `{"$or": [{"visibility": "public"}, {"target": active_persona}, {"target": "all"}]}`
-   - 1-on-1 turns default to `visibility: "private"` and `target: "<active_persona>"`. Private memories between the user and Vergil can never be retrieved by or leak into Kratos's context.
+   - 1-on-1 turns default to `visibility: "private"` and `target: "<active_persona>"`. Private memories between the user and Athena can never be retrieved by or leak into Kratos's context.
 
 2. **Three-Tier Zero-VRAM Semantic Router:**
-   - **Tier 1:** Instant regex detection (<1ms) for direct mentions (`@kratos`, `"Hey Dante,"`, `"Vergil: ..."`).
+   - **Tier 1:** Instant regex detection (<1ms) for direct mentions (`@heracles`, `"Hey Hermes,"`, `"Athena: ..."`, alias `"Hercules"`).
    - **Tier 2:** In-memory semantic router running in the FastAPI memory service. Reuses the already-loaded `all-MiniLM-L6-v2` ONNX embedding model to compute cosine similarity against pre-computed persona anchor matrices in <15ms on CPU with 0MB extra GPU VRAM.
    - **Tier 3:** Conversational inertia guard: short follow-ups (< 4 words, e.g. *"Why?"*, *"Tell me more"*) or low-confidence matches (< 0.35) stick to the active speaker, preventing conversational whiplash.
    - **UI Toggle:** Includes a `⚡ Council` auto-route mode alongside manual persona locks, firing real-time SSE `{ type: "route" }` events to dynamically swap avatar and themes.
@@ -364,7 +364,7 @@ Send a normal message for local Gemma, or start a message with `/deep`:
 ```
 
 The `/deep` marker is stripped before the persona sees it, so a `/deep` message
-to Kratos is still answered by **Kratos**, with the same memory and grounding.
+to Heracles is still answered by **Heracles**, with the same memory and grounding.
 The reply is stored to memory exactly like a local one. If cloud mode is
 unavailable you'll get the local answer plus a one-line notice.
 
@@ -388,18 +388,25 @@ matching `.onnx.json` — and drop both into `tools/piper/voices/`. These paths
 are gitignored by design; only the folder structure (via a `.gitkeep`) is
 tracked, so a fresh clone has the layout ready but no binaries.
 
+The default Council uses six voices from
+[rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices):
+`en_GB-alan-medium` (Heracles), `en_US-joe-medium` (Hermes),
+`en_GB-jenny_dioco-medium` (Athena), `en_US-norman-medium` (Prometheus),
+`en_US-bryce-medium` (Apollo) and `en_US-amy-medium` (Hestia). A missing voice
+only silences that member; the others still speak.
+
 The per-persona voice map lives in [`server/config.js`](./server/config.js)
 under `tts.voices`. The filenames there are sensible defaults — swap them for
 whatever voices you download. Each persona can also tune `length_scale` (speech
 speed/weight; above `1.0` is slower and heavier), the `noise_scale` / `noise_w`
 knobs (expressiveness), and `pitch` (below `1.0` is deeper), so the voice fits
-the character: deep and slow for Kratos, lighter and quicker for Anya.
+the character: deep and slow for Heracles, quick and bright for Hermes.
 
 The `pitch` knob needs **ffmpeg**, a second optional dependency. Piper itself has
 no pitch control, so the shift is applied as a quick post-processing pass on the
 synthesized WAV. ffmpeg is resolved from your `PATH` by default (override with
 `FFMPEG_PATH`, mirroring `piperPath`). It too fails soft: with ffmpeg present,
-each persona's `pitch` is applied (this is what gives Kratos his low register);
+each persona's `pitch` is applied (this is what gives Heracles his low register);
 without it, synthesis still works and serves the un-shifted Piper output — chat
 is never affected, you just lose the deepening effect. A persona with `pitch` of
 `1.0` (the default) skips ffmpeg entirely.
@@ -442,13 +449,13 @@ configurable in [`stt-service/config.py`](./stt-service/config.py) (e.g.
 ## Persistence test (prove memory survives a restart and is shared)
 
 1. Start the services (`.\start-all.ps1`) and open http://localhost:3000.
-2. With **Kratos** active, tell him something specific, e.g.
+2. With **Heracles** active, tell him something specific, e.g.
    *"My dog's name is Mochi and she just turned three."*
 3. **Fully stop the services** (close the windows, or Ctrl+C in each).
 4. Start them again (`.\start-all.ps1`), reload the page.
-5. Switch to **Anya** and ask: *"Do you remember my dog?"*
-6. Anya should recall **Mochi** and attribute it correctly — that you mentioned
-   it to **Kratos** earlier — proving memory persisted across a full restart and
+5. Switch to **Hestia** and ask: *"Do you remember my dog?"*
+6. Hestia should recall **Mochi** and attribute it correctly — that you mentioned
+   it to **Heracles** earlier — proving memory persisted across a full restart and
    is shared across personas.
 
 You can also check the store directly:

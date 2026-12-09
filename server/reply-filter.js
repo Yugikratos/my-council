@@ -22,7 +22,7 @@ import { stripUnspeakable } from "./text.js";
 
 // The prompts ask personas for 1-3 sentences; this is only the backstop. We cap
 // at 4, not 3, to leave one sentence of slack so a trailing catchphrase after a
-// full reply (Naruto's "Believe it!", Anya's "Waku waku!", Dante's "Jackpot!")
+// full reply (e.g. Heracles's "One labor at a time.")
 // isn't truncated — those are core to the persona specs. Still bounds runaway.
 const MAX_SENTENCES = 4;
 
@@ -94,7 +94,7 @@ export function createReplyFilter({ displayName, maxSentences = MAX_SENTENCES } 
 
   // A leading bare word (no delimiter yet) could still become a "Name:" speaker
   // label, so before we've emitted anything we must NOT release it — otherwise
-  // "Kratos: ..." streams the word "Kratos" before the colon arrives to identify
+  // "Heracles: ..." streams the word "Heracles" before the colon arrives to identify
   // it. Holds only while the buffer is one unfinished word at the very start.
   function isPotentialLeadingLabel(s) {
     return labelRe !== null && emitted === "" && /^\s*[A-Za-z]+$/.test(s);

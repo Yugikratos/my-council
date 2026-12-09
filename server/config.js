@@ -85,7 +85,7 @@ export const config = {
 
     // Optional post-synthesis pitch shift (ffmpeg). Piper itself has NO pitch
     // control — only an external tool can lower pitch, which is the only way to
-    // reach a true Kratos register. ffmpeg is resolved from PATH by default;
+    // reach a true Heracles register. ffmpeg is resolved from PATH by default;
     // override with FFMPEG_PATH. If ffmpeg is absent the shift is skipped and
     // the un-pitched WAV is served (synthesis still works — see server/tts.js).
     ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg",
@@ -99,29 +99,26 @@ export const config = {
     defaults: { length_scale: 1.0, noise_scale: 0.667, noise_w: 0.8, pitch: 1.0 },
 
     // Per-persona voice map. `model` is a filename inside voicesDir (the .onnx;
-    // its matching .onnx.json must sit beside it). Names below are sensible
-    // Piper voices to drop in; swap freely. Tuned to match each character's vibe
-    // (deep/slow for Kratos, lighter/quicker for Anya).
+    // its matching .onnx.json must sit beside it). All are official Piper voices
+    // (huggingface.co/rhasspy/piper-voices); swap freely. Each member gets a
+    // distinct model or accent so no two sound interchangeable.
     voices: {
-      // Kratos — deep British, slow and heavy. pitch 0.82 (~3 semitones down)
-      // for a low register, verified by ear.
-      kratos: { model: "en_GB-alan-medium.onnx", length_scale: 1.3, noise_scale: 0.6, pitch: 0.82 },
-      // Vergil — cold, controlled, measured. Deliberately a DIFFERENT model from
-      // Kratos's en_GB-alan and a different accent (clean American), with low
-      // noise for a flat/even delivery and only a slight pitch drop, so the two
-      // cold personas never sound interchangeable (Kratos = deep British/slow,
-      // Vergil = precise American/even). Uses -medium (not -high) for latency
-      // parity with the rest of the ensemble — high is larger/slower on CPU.
-      vergil: { model: "en_US-ryan-medium.onnx", length_scale: 1.15, noise_scale: 0.4, pitch: 0.95 },
-      // Dante — brighter, quicker, cockier; faster and a touch higher than Vergil.
-      dante: { model: "en_US-joe-medium.onnx", length_scale: 0.95, noise_scale: 0.7, pitch: 1.05 },
-      // Naruto — young, energetic; fast and pitched up for a youthful sound.
-      naruto: { model: "en_US-bryce-medium.onnx", length_scale: 0.9, noise_scale: 0.7, pitch: 1.12 },
-      // Jiraiya — older, warm, measured, with roguish weight.
-      jiraiya: { model: "en_US-norman-medium.onnx", length_scale: 1.1, noise_scale: 0.667, pitch: 0.92 },
-      // Anya — light small-child voice; fast and pushed well up in pitch since no
-      // Piper model is actually a young child.
-      anya: { model: "en_US-amy-medium.onnx", length_scale: 0.95, noise_scale: 0.7, pitch: 1.3 },
+      // Heracles — deep British, slow and heavy. pitch 0.82 (~3 semitones down)
+      // for a low warrior register, verified by ear (inherited from the old
+      // warrior slot).
+      heracles: { model: "en_GB-alan-medium.onnx", length_scale: 1.25, noise_scale: 0.6, pitch: 0.82 },
+      // Hermes — bright, quick, cocky; fast and a touch high.
+      hermes: { model: "en_US-joe-medium.onnx", length_scale: 0.92, noise_scale: 0.75, pitch: 1.05 },
+      // Athena — cool, precise British female; low noise for an even, controlled
+      // delivery. Only female voice with a British accent, so she never sounds
+      // like Hestia (American amy).
+      athena: { model: "en_GB-jenny_dioco-medium.onnx", length_scale: 1.08, noise_scale: 0.45, pitch: 0.97 },
+      // Prometheus — older, warm, unhurried, with weight.
+      prometheus: { model: "en_US-norman-medium.onnx", length_scale: 1.12, noise_scale: 0.667, pitch: 0.9 },
+      // Apollo — radiant and energetic; quick, slightly lifted.
+      apollo: { model: "en_US-bryce-medium.onnx", length_scale: 0.92, noise_scale: 0.72, pitch: 1.04 },
+      // Hestia — warm, gentle adult female; a little slow, no child pitch-up.
+      hestia: { model: "en_US-amy-medium.onnx", length_scale: 1.08, noise_scale: 0.6, pitch: 1.0 },
     },
   },
 
