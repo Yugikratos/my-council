@@ -2,19 +2,30 @@ import os
 import glob
 from PIL import Image, ImageSequence
 
-personas = ["kratos", "dante", "vergil", "jiraiya", "naruto", "anya"]
-artifact_dir = r"C:\Users\Yugi\.gemini\antigravity-ide\brain\16b9dca4-ae95-4110-8003-31a07397dbd6"
+personas = ["heracles", "hermes", "athena", "prometheus", "apollo", "hestia"]
+artifact_dir = r"C:\Users\Yugi\.gemini\antigravity\brain\f3dcfe53-009e-41f3-94f5-ce57d034b453"
 output_dir = r"d:\my-council\public\avatars"
 
-# Manually tuned offsets from the top pixel of the character (y_top) to their mouth center
-# in the normalized 329x329 canvas (where character height is 270px)
+# Manually tuned offsets from the top pixel of the character at x=164 (y_top)
+# to their mouth center in the normalized 329x329 canvas (height=270px).
 MOUTH_OFFSETS = {
-    "kratos": 32,
-    "dante": 28,
-    "vergil": 28,
-    "jiraiya": 32,
-    "naruto": 28,
-    "anya": 45  # Anya has a larger head
+    "heracles": 59,    # y_top=61 -> y_mouth=120
+    "hermes": 43,      # y_top=82 -> y_mouth=125
+    "athena": 82,      # y_top=59 -> y_mouth=141
+    "prometheus": 43,  # y_top=85 -> y_mouth=128
+    "apollo": 71,      # y_top=59 -> y_mouth=130
+    "hestia": 52,      # y_top=59 -> y_mouth=111
+}
+
+# Tuned horizontal mouth center (x) in the normalized 329x329 canvas
+# (accounts for asymmetric props like Heracles's club or Prometheus's torch).
+MOUTH_X = {
+    "heracles": 177,
+    "hermes": 160,
+    "athena": 162,
+    "prometheus": 159,
+    "apollo": 163,
+    "hestia": 164,
 }
 
 def get_base_image(persona):
@@ -29,16 +40,21 @@ def clean_and_normalize(img_path):
     img = Image.open(img_path).convert("RGBA")
     width, height = img.size
     
-    # 1. Key out chroma-key green (#00FF00)
+    # 1. Key out chroma-key green (#00FF00) and any JPEG green fringe
     cleaned = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    src_px = img.load()
+    dst_px = cleaned.load()
     for y in range(height):
         for x in range(width):
-            r, g, b, a = img.getpixel((x, y))
-            # Green screen removal heuristic: green channel must be high and dominant
-            if g > 120 and g > r + 30 and g > b + 30:
-                cleaned.putpixel((x, y), (0, 0, 0, 0))
+            r, g, b, a = src_px[x, y]
+            # Green screen removal heuristic: green channel dominant over red/blue
+            if g > 95 and g > r + 22 and g > b + 22:
+                dst_px[x, y] = (0, 0, 0, 0)
+            elif g > r + 12 and g > b + 12:
+                # Defringe green-tinted dark outline pixels into neutral outline
+                dst_px[x, y] = (r, min(g, max(r, b)), b, a)
             else:
-                cleaned.putpixel((x, y), (r, g, b, a))
+                dst_px[x, y] = (r, g, b, a)
                 
     # 2. Extract bounding box of the non-transparent character
     bbox = cleaned.getbbox()
@@ -62,14 +78,14 @@ def clean_and_normalize(img_path):
     canvas.paste(resized, (paste_x, paste_y), resized)
     return canvas
 
-def make_mouth_open(img, y_mouth):
-    # Copy image and draw a small dark mouth slot at x=163..165, y=y_mouth..y_mouth+1
+def make_mouth_open(img, x_mouth, y_mouth):
+    # Copy image and draw a small dark mouth slot centered at (x_mouth, y_mouth)
     mouth_img = img.copy()
     dark_mouth_color = (45, 18, 18, 255) # Dark reddish brown slot
     
     for dy in range(2):
-        for dx in range(-1, 2):
-            px = 164 + dx
+        for dx in range(-2, 3):
+            px = x_mouth + dx
             py = y_mouth + dy
             if 0 <= px < 329 and 0 <= py < 329:
                 mouth_img.putpixel((px, py), dark_mouth_color)
@@ -93,6 +109,7 @@ def compile_assets(persona, base_img):
             break
             
     offset = MOUTH_OFFSETS.get(persona, 30)
+    x_mouth = MOUTH_X.get(persona, 164)
     y_mouth = y_top + offset
     
     # Generate 4 frames for animations:
@@ -122,7 +139,7 @@ def compile_assets(persona, base_img):
         # Add mouth open logic on frames 1 and 3 of talking loop
         if f in [1, 3]:
             # The mouth coordinate needs to match the frame Y offset
-            talk_frame = make_mouth_open(normalized, y_mouth)
+            talk_frame = make_mouth_open(normalized, x_mouth, y_mouth)
             talk_displacement = Image.new("RGBA", (329, 329), (0, 0, 0, 0))
             talk_displacement.paste(talk_frame, (0, dy), talk_frame)
             frames_talk.append(talk_displacement)
