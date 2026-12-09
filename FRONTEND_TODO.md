@@ -112,7 +112,7 @@ accent border) or drop the unused variable.
 
 ---
 
-# Persona swap → Greek Council (backend done, frontend pending)
+# Persona swap → Greek Council (backend done, frontend done)
 
 The backend now serves six new persona ids. Old ids no longer exist, so until
 the items below land the widget shows missing avatars and default styling.
@@ -120,9 +120,9 @@ Mapping (old → new): `kratos→heracles`, `dante→hermes`, `vergil→athena`,
 `jiraiya→prometheus`, `naruto→apollo`, `anya→hestia`. The picker buttons need no
 change (they come from `GET /api/personas`).
 
-## 🔴 Required
+## ✅ Completed
 
-### 1. Avatars — `public/avatars/<id>.png`, `<id>-thinking.gif`, `<id>-talking.gif`
+### [x] 1. Avatars — `public/avatars/<id>.png`, `<id>-thinking.gif`, `<id>-talking.gif`
 New art for all six. Original anime-style Greek gods, **not** copied from the
 *Hades* game, God of War, or any other franchise. Character notes:
 - **heracles** — broad, scarred hero, lion-skin cloak, club; tired but kind eyes.
@@ -131,19 +131,16 @@ New art for all six. Original anime-style Greek gods, **not** copied from the
 - **prometheus** — older Titan, broken chain on one wrist, carries a flame in a fennel stalk; wry.
 - **apollo** — radiant, golden, lyre or bow, sun motif; beaming.
 - **hestia** — gentle woman in simple robes by a hearth fire; warm.
-Update `tools/generate_all_avatars.py` (its `personas` list and head-size map
-are keyed by the old ids).
+Updated `tools/generate_all_avatars.py` (`personas`, `MOUTH_OFFSETS`, and `MOUTH_X` tuned for all six Greek Council faces) and moved old assets to `public/avatars/backup/`.
 
-### 2. Themes — `public/styles.css`
-`.theme-kratos` … `.theme-anya` (≈lines 263–360) and the
-`.theme-<id> .chat-container::after` rules (≈lines 961–990) must be renamed to
-the new ids and restyled. Suggested palettes: heracles bronze/lion-gold,
-hermes silver/sky, athena olive/slate, prometheus ember/charcoal,
-apollo gold/sun, hestia hearth-amber/cream. Also the comment at ≈line 410
-mentions Kratos.
+### [x] 2. Themes — `public/styles.css`
+`.theme-kratos` … `.theme-anya` and the
+`.theme-<id> .chat-container::after` rules renamed to the six Greek ids and restyled
+(heracles bronze/lion-gold, hermes silver/sky, athena olive/slate, prometheus ember/charcoal,
+apollo gold/sun, hestia hearth-amber/cream) with matching SVG motifs, and updated the comment at line 410.
 
-### 3. Placeholders — `public/app.js` ≈lines 31–36
-Replace the per-id placeholder map, e.g.:
+### [x] 3. Placeholders — `public/app.js`
+Replaced the per-id `PERSONA_PLACEHOLDERS` map:
 heracles "Speak plainly.", hermes "What's the deal?", athena "State your goal.",
 prometheus "What's on your mind?", apollo "Tell me something good!",
-hestia "How are you, really?"
+hestia "How are you, really?".
