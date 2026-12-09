@@ -57,6 +57,13 @@ class AvatarManager {
     this.isSpeaking = isSpeaking;
     if (!this.containerEl) return;
 
+    // Once the voice starts, the "thinking" phase is over: clear it so that
+    // when speech ends the avatar returns to idle, not back to thinking.
+    if (isSpeaking && this.isTalking) {
+      this.isTalking = false;
+      this.containerEl.classList.remove("talking", "deep-generating");
+    }
+
     if (isSpeaking) {
       this.containerEl.classList.add("speaking");
     } else {
