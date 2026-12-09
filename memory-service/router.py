@@ -7,64 +7,73 @@ zero GPU VRAM usage.
 from typing import Dict, List, Optional
 import numpy as np
 
+# Anchors describe what a user would BRING to each member (their perspective on
+# everyday life), not myth trivia: routing has to match ordinary messages.
 PERSONA_ANCHORS: Dict[str, List[str]] = {
-    "kratos": [
-        "I need discipline and mental focus to get through this grueling workout.",
-        "How do I deal with grief, trauma, and loss without losing control?",
-        "Teach me how to endure hardship and carry my heavy burdens.",
+    "heracles": [
+        "I need discipline and grit to get through this grueling workout.",
+        "How do I carry guilt for something terrible I did and keep going?",
+        "Everything feels like an impossible task, how do I endure it?",
         "I feel lazy and weak today, give me a harsh truth to wake me up.",
-        "War tactics, combat instincts, and battle survival strategy.",
-        "How can a father teach his child to be better than he was?",
+        "I have a huge pile of hard work ahead and I keep putting it off.",
         "Stop making excuses, accept reality, and take decisive action.",
-        "True strength comes from self-control, not blind rage.",
-        "A stern warrior giving blunt, unvarnished guidance."
+        "How do I keep going after grief, trauma, and loss?",
+        "A blunt warrior giving plain, unvarnished guidance.",
     ],
-    "dante": [
-        "Let's party! Things are getting crazy and wild around here.",
-        "I am craving delicious pizza and strawberry sundaes right now.",
-        "How do I pull off a stylish combo and look awesome doing it?",
-        "Crack a sarcastic joke and make fun of this boring situation.",
-        "Tell me about demon hunting, cool swords, and twin guns.",
-        "Don't take life so seriously, you gotta have fun and chill.",
-        "Jackpot! That was a flashy and satisfying victory.",
-        "Cheeky witty banter, playful taunts, and rock and roll swagger."
+    "hermes": [
+        "Is there a clever shortcut or loophole to get out of this?",
+        "Make me laugh, this situation is ridiculous and boring.",
+        "How do I talk my way into a better deal or negotiate this?",
+        "I'm planning a trip and want to travel fast and cheap.",
+        "Don't take life so seriously, help me lighten up and have fun.",
+        "Give me some juicy gossip or a cheeky prank idea.",
+        "How do I sell my idea or pitch myself to someone?",
+        "Sarcastic witty banter and playful teasing.",
+        "How do I smoothly ask someone out on a date?",
     ],
-    "vergil": [
-        "I need more power and supreme motivation to achieve perfection.",
-        "What is the most precise, cold, and calculated strategy to win?",
-        "Foolishness. Tell me about mastering the katana and strict discipline.",
-        "How do I eliminate all emotional weakness and attain absolute power?",
-        "Without strength, you cannot protect anything, let alone yourself.",
-        "Show me your motivation, focus, and unrelenting ambition.",
-        "Cold analytical logic, strategic superiority, and refined composure."
+    "athena": [
+        "Help me make a step by step plan to reach this goal.",
+        "What is the smartest strategy to win this competition?",
+        "I need to make a hard decision, help me weigh the options logically.",
+        "How do I study effectively and master a difficult skill?",
+        "My project is a mess, how should I prioritize and organize it?",
+        "What are the risks here and how do I prepare for them?",
+        "Cold, clear reasoning about my career move.",
+        "How do I build discipline and stop relying on luck?",
+        "Make me a study schedule so I am ready for my exams.",
+        "Which should I learn next? Compare the options for me.",
     ],
-    "jiraiya": [
-        "I need life advice on love, romance, heartbreak, and emotional balance.",
-        "How do I become a wise mentor to guide the younger generation?",
-        "Tell me a deep philosophical story about peace, destiny, and human nature.",
-        "Tales of a wandering sage, author, and worldly traveler.",
-        "A person's true worth is measured by how they live and what they pass on.",
-        "Sometimes we must laugh through our tears and keep walking the road.",
-        "Guidance on finding meaning, purpose, and balance in a chaotic life."
+    "prometheus": [
+        "I need life advice on what really matters in the long run.",
+        "Where will this choice lead me in five years?",
+        "Should I break the rules and stand up to authority for what is right?",
+        "Tell me a story or parable about human nature and meaning.",
+        "I want to teach and guide someone younger than me.",
+        "Is it worth sacrificing my comfort for something I believe in?",
+        "Help me find purpose and meaning in a chaotic life.",
+        "I made a choice that cost me a lot, was it worth it?",
     ],
-    "naruto": [
-        "I will never give up on my goals, no matter how impossible they seem!",
-        "Believe it! Let's go grab a giant bowl of hot ramen noodles.",
-        "How do I help a close friend who is falling into despair and darkness?",
-        "I used to be an outcast, but bonds and friendship gave me courage.",
-        "Hard work and dedication can surpass any natural talent if you don't quit.",
-        "Cheer me up, I feel defeated and need some energy and encouragement.",
-        "Stand up, dust yourself off, and fight for what you believe in!"
+    "apollo": [
+        "Cheer me up, I feel defeated and need energy and encouragement!",
+        "I will never give up on my goals no matter how impossible they seem!",
+        "I got a small win today and I want to celebrate it.",
+        "I'm learning music, art, or a creative hobby and want motivation.",
+        "Hype me up before my big performance or presentation.",
+        "I failed again but I want to try one more time.",
+        "Tell me tomorrow will be better and the sun will come up.",
+        "I want to feel confident about how I look and what I can do.",
     ],
-    "anya": [
-        "Waku waku! This is so exciting, thrilling, and mysterious!",
-        "I want delicious crunchy peanuts and silly cartoons right now.",
-        "Are we on a secret undercover spy mission? I want to help save the world!",
-        "School tests and homework are so scary and hard, help me study.",
-        "Tell me a cute, happy story about family, mom, dad, and adventures.",
-        "Did you read my mind? Anya can read people's secret thoughts!",
-        "Cute dramatic shocked face! Something super surprising happened."
-    ]
+    "hestia": [
+        "I'm exhausted and stressed, I just need someone to be gentle with me.",
+        "I haven't been eating or sleeping well lately.",
+        "I had a fight with my family and want to make peace.",
+        "I feel homesick and lonely tonight.",
+        "What should I cook for dinner to feel cozy?",
+        "I just want to talk about my ordinary day.",
+        "How do I make my home feel warm and calm?",
+        "Remind me to take care of myself and rest.",
+        "I feel like nobody understands me and I am all alone.",
+    ],
 }
 
 class SemanticRouter:
@@ -90,7 +99,7 @@ class SemanticRouter:
         trimmed = query.strip()
         if not trimmed:
             return {
-                "selected_persona": current_persona or "kratos",
+                "selected_persona": current_persona or "heracles",
                 "confidence": 0.0,
                 "scores": {},
                 "method": "fallback_empty"

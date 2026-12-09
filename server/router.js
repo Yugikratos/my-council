@@ -6,19 +6,21 @@
 // Tier 3: Conversational Inertia / Sticky Speaker Guard (preserves current speaker on short follow-ups or low confidence).
 
 import { config } from "./config.js";
-import { getPersona, DEFAULT_PERSONA_ID } from "./personas/index.js";
+import { getPersona, resolvePersonaName, personaNames, DEFAULT_PERSONA_ID } from "./personas/index.js";
 
-const PERSONA_NAMES = ["kratos", "dante", "vergil", "jiraiya", "naruto", "anya"];
+// Every id and alias from the persona registry (e.g. "heracles", "hercules"),
+// so adding or renaming a member never needs a change here.
+const NAMES = personaNames().join("|");
 
-// Regex for explicit mentions (e.g. "@kratos", "hey dante", "vergil, what do you think")
+// Regex for explicit mentions (e.g. "@athena", "hey hermes", "apollo, what do you think")
 const MENTION_PATTERNS = [
   // @persona
-  new RegExp(`@(${PERSONA_NAMES.join("|")})\\b`, "i"),
-  // Leading vocative: "Hey Dante,", "Kratos: tell me", "Yo Naruto"
-  new RegExp(`^(?:hey|hi|hello|yo)?\\s*(${PERSONA_NAMES.join("|")})\\s*[,:]`, "i"),
-  // "Ask Kratos", "Tell Dante", "What does Vergil think"
-  new RegExp(`\\b(?:ask|tell)\\s+(${PERSONA_NAMES.join("|")})\\b`, "i"),
-  new RegExp(`\\bwhat\\s+(?:does|would)\\s+(${PERSONA_NAMES.join("|")})\\s+(?:think|say)\\b`, "i"),
+  new RegExp(`@(${NAMES})\\b`, "i"),
+  // Leading vocative: "Hey Hermes,", "Athena: tell me", "Yo Apollo"
+  new RegExp(`^(?:hey|hi|hello|yo)?\\s*(${NAMES})\\s*[,:]`, "i"),
+  // "Ask Athena", "Tell Hermes", "What does Prometheus think"
+  new RegExp(`\\b(?:ask|tell)\\s+(${NAMES})\\b`, "i"),
+  new RegExp(`\\bwhat\\s+(?:does|would)\\s+(${NAMES})\\s+(?:think|say)\\b`, "i"),
 ];
 
 /**
@@ -32,8 +34,8 @@ export function matchLexicalMention(text) {
   for (const pattern of MENTION_PATTERNS) {
     const match = trimmed.match(pattern);
     if (match && match[1]) {
-      const id = match[1].toLowerCase();
-      if (getPersona(id)) return id;
+      const id = resolvePersonaName(match[1]);
+      if (id && getPersona(id)) return id;
     }
   }
   return null;

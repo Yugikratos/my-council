@@ -86,7 +86,7 @@ function sampleRateFor(modelPath) {
 }
 
 // Lower (or raise) pitch WITHOUT changing duration, via ffmpeg. pitch < 1 is
-// deeper. Piper has no pitch knob, so this is the only route to a true Kratos
+// deeper. Piper has no pitch knob, so this is the only route to a true Heracles
 // register. Best-effort: if ffmpeg is missing or fails, we log once and return
 // the ORIGINAL un-shifted WAV so the reply is still spoken. On success the
 // original is removed and the shifted path returned.
