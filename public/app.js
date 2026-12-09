@@ -31,9 +31,9 @@ const PERSONA_PLACEHOLDERS = {
   heracles: "Speak plainly.",
   hermes: "What's the deal?",
   athena: "State your goal.",
-  prometheus: "What's on your mind?",
-  apollo: "Tell me something good!",
-  hestia: "How are you, really?",
+  prometheus: "Think ahead...",
+  apollo: "Any good news?",
+  hestia: "How are you?",
   auto: "Address the Council...",
 };
 
@@ -319,9 +319,14 @@ formEl.addEventListener("submit", async (e) => {
             if (whoEl) whoEl.after(badge);
           }
         }
-        // Instantly stop generating pulse and restore input widgets on done event
+        // Restore input widgets as soon as the text is done. The avatar keeps
+        // its thinking pose while the server finishes synthesizing speech, so it
+        // doesn't drop to idle for a few seconds before the voice starts: the
+        // first audio clip switches it to talking (AvatarManager.setSpeaking),
+        // and the stream closing clears it if no audio comes (finally below).
+        // Muted: no audio will play, so go idle now.
         setBusy(false);
-        if (window.avatarManager) {
+        if (window.avatarManager && window.voiceManager?.muted) {
           window.avatarManager.setTalking(false);
         }
       } else if (event.type === "audio") {

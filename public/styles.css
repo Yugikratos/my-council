@@ -684,6 +684,18 @@ select {
   transition: background-color 0.3s ease, border-color 0.3s ease, border-radius 0.3s ease;
 }
 
+/* Keep an empty composer to one clean line: a placeholder longer than the box
+   must not wrap and summon a scrollbar. Typed text still wraps normally. */
+.input:placeholder-shown {
+  overflow: hidden;
+}
+
+.input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .input:focus {
   outline: none;
   border-color: var(--accent);
