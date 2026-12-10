@@ -1,10 +1,23 @@
+"""Build each persona's avatar assets from a generated base image.
+
+For every persona, the newest ``<persona>_base_*.png`` in --input-dir is keyed
+off its green screen, normalised onto a 329x329 canvas, and written to
+--output-dir as ``<persona>.png``, ``<persona>-thinking.gif`` and
+``<persona>-talking.gif``.
+
+Usage (from anywhere):
+    python tools/generate_all_avatars.py --input-dir path/to/base-images
+"""
+import argparse
 import os
 import glob
-from PIL import Image, ImageSequence
+from PIL import Image
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_INPUT_DIR = os.path.join(REPO_ROOT, "tools", "avatar-sources")
+DEFAULT_OUTPUT_DIR = os.path.join(REPO_ROOT, "public", "avatars")
 
 personas = ["heracles", "hermes", "athena", "prometheus", "apollo", "hestia"]
-artifact_dir = r"C:\Users\Yugi\.gemini\antigravity\brain\f3dcfe53-009e-41f3-94f5-ce57d034b453"
-output_dir = r"d:\my-council\public\avatars"
 
 # Manually tuned offsets from the top pixel of the character at x=164 (y_top)
 # to their mouth center in the normalized 329x329 canvas (height=270px).
@@ -28,7 +41,7 @@ MOUTH_X = {
     "hestia": 164,
 }
 
-def get_base_image(persona):
+def get_base_image(artifact_dir, persona):
     pattern = os.path.join(artifact_dir, f"{persona}_base_*.png")
     matches = glob.glob(pattern)
     if not matches:
@@ -91,7 +104,7 @@ def make_mouth_open(img, x_mouth, y_mouth):
                 mouth_img.putpixel((px, py), dark_mouth_color)
     return mouth_img
 
-def compile_assets(persona, base_img):
+def compile_assets(persona, base_img, output_dir):
     print(f"Compiling assets for {persona}...")
     normalized = clean_and_normalize(base_img)
     
@@ -170,16 +183,30 @@ def compile_assets(persona, base_img):
     )
     print(f"  Saved talking GIF: {talk_path}")
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Build persona avatar PNG/GIF assets.")
+    parser.add_argument(
+        "--input-dir",
+        default=DEFAULT_INPUT_DIR,
+        help="folder holding <persona>_base_*.png images (default: tools/avatar-sources)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=DEFAULT_OUTPUT_DIR,
+        help="where to write the avatar assets (default: public/avatars)",
+    )
+    return parser.parse_args()
+
 def main():
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-        
+    args = parse_args()
+    os.makedirs(args.output_dir, exist_ok=True)
+
     for p in personas:
-        base_img = get_base_image(p)
+        base_img = get_base_image(args.input_dir, p)
         if not base_img:
-            print(f"Error: No base image found for {p}")
+            print(f"Error: No base image found for {p} in {args.input_dir}")
             continue
-        compile_assets(p, base_img)
+        compile_assets(p, base_img, args.output_dir)
     print("All assets compiled successfully!")
 
 if __name__ == "__main__":

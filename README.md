@@ -1,8 +1,56 @@
 # My Council
 
-A local-first desktop AI companion app. Six anime/gaming character personas —
-collectively **the Council** — share one memory and offer different perspectives
-on your life. Everything runs locally: no cloud, no token cost.
+[![CI](https://github.com/Yugikratos/my-council/actions/workflows/ci.yml/badge.svg)](https://github.com/Yugikratos/my-council/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
+**My Council** is a local-first desktop AI companion: six Greek-myth personas
+(Heracles, Hermes, Athena, Prometheus, Apollo and Hestia, collectively *the
+Council*) live in a small always-on-top Electron widget, share one persistent
+memory, know about each other, and talk back out loud. Everything runs offline
+on a laptop with a 4GB GPU: Gemma 3 4B through Ollama for replies, ChromaDB with
+ONNX MiniLM embeddings for memory and routing, Piper for speech out and
+faster-whisper for speech in. No cloud, no token cost. An optional `/deep`
+prefix sends a single turn to the Gemini free tier.
+
+<!-- Screenshot placeholder: replace with docs/council.png showing the six Greek avatars.
+![The six Greek Council avatars in the desktop widget](docs/council.png)
+-->
+> 📸 *Screenshot coming soon: the six Greek Council avatars in the desktop widget.*
+
+```mermaid
+flowchart LR
+    UI["UI / Electron widget<br/>(public/*, main.js)"] -->|"POST /api/chat (SSE)"| EX["Express server<br/>(server/)"]
+    EX --> RT["ONNX semantic router<br/>(lexical → MiniLM → sticky)"]
+    RT --> PP["Persona prompts<br/>(server/personas)"]
+    PP --> OL["Ollama · gemma3:4b<br/>(4k context, GPU)"]
+    EX <-->|"store / retrieve"| MEM[("Memory service<br/>FastAPI + ChromaDB<br/>partitioned by persona")]
+    MEM -.->|"idle consolidation"| OL
+    OL -->|"tokens"| SS["Sentence streamer"]
+    SS --> TTS["Piper TTS<br/>(FIFO, CPU)"]
+    TTS -->|"audio events"| UI
+    UI -->|"mic audio"| STT["faster-whisper STT<br/>(CPU int8)"]
+    STT -->|"transcript"| EX
+```
+
+### Engineering decisions
+
+- **4GB VRAM guard.** The GTX 1650 holds only Gemma 3 4B (Q4) plus a 4k KV
+  cache, so nothing else touches the GPU: embeddings, routing, TTS and STT all run
+  on CPU. Long-term recall comes from retrieval, not a big context window.
+- **Zero-VRAM routing.** Picking which Council member answers costs no second
+  model: a regex pass for names and vocatives, then cosine similarity against
+  persona anchors using the MiniLM model already loaded for memory (under 15ms on
+  CPU), then "sticky speaker" for short follow-ups.
+- **Memory partitioning and consolidation.** Every memory carries
+  `visibility`/`target` metadata and retrieval filters at the index, so a private
+  chat with one persona never leaks into another's context. While the user is
+  idle, a background job distils raw turns into facts, archives the originals and
+  stops the moment a new message arrives so the GPU is free.
+- **Sentence-streamed TTS.** Replies are cut into sentences as tokens arrive and
+  fed to a single-worker Piper queue, so the first sentence is spoken while the
+  model is still writing the rest.
+
+Personas were redesigned in v3 as an original Greek mythology council; memory-service/migrate_v3_greek.py migrates older stores.
 
 See [`CLAUDE.md`](./CLAUDE.md) for the full vision, personas, and architecture.
 
@@ -140,7 +188,7 @@ My Council v2 upgrades the system to an enterprise-grade multi-agent runtime, ad
    - Primitive metadata attributes (`source`, `target`, `visibility`, `memory_type`, `schema_version: 2`) partition the vector space without crashing ChromaDB's primitive-only constraint.
    - Vector retrieval enforces boolean `$or` filtering at query time:
      `{"$or": [{"visibility": "public"}, {"target": active_persona}, {"target": "all"}]}`
-   - 1-on-1 turns default to `visibility: "private"` and `target: "<active_persona>"`. Private memories between the user and Athena can never be retrieved by or leak into Kratos's context.
+   - 1-on-1 turns default to `visibility: "private"` and `target: "<active_persona>"`. Private memories between the user and Athena can never be retrieved by or leak into Heracles's context.
 
 2. **Three-Tier Zero-VRAM Semantic Router:**
    - **Tier 1:** Instant regex detection (<1ms) for direct mentions (`@heracles`, `"Hey Hermes,"`, `"Athena: ..."`, alias `"Hercules"`).

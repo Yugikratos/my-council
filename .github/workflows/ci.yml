@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+        env:
+          # The tests never launch Electron, so skip its ~100MB binary download.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - name: Run server tests
+        run: node --test server/*.test.js
+
+  memory-service:
+    name: Memory-service tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: memory-service/requirements.txt
+      - name: Cache the MiniLM ONNX embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma
+          key: chroma-onnx-minilm-${{ runner.os }}
+      - name: Install dependencies
+        run: pip install -r memory-service/requirements.txt
+      - name: Run memory-service tests
+        # Ollama is mocked in these tests, so no model server is needed.
+        run: python memory-service/test_v2_features.py
