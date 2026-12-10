@@ -1,7 +1,7 @@
 """My Council — migrate stored memories to the Greek Council (v3 roster).
 
-The Council's personas were replaced (Kratos -> Heracles, Dante -> Hermes,
-Vergil -> Athena, Jiraiya -> Prometheus, Naruto -> Apollo, Anya -> Hestia).
+The Council's personas were redesigned in v3 as an original Greek mythology
+council, and each legacy persona ID maps to one Greek member (see ID_MAP).
 Memories are tagged with persona ids, so without this private memories would be
 orphaned (their `target` would match no persona) and lost to retrieval.
 
@@ -9,7 +9,7 @@ For every entry tagged with an old id this:
   - remaps persona_id / target / persona_name to the new member, and
   - on raw turns, sets `legacy_persona` to the old id. The app (server/context.js)
     then uses the USER's words from that turn but never the old character's
-    reply, so Hestia is never handed Anya's lines as her own.
+    reply, so a Greek member is never handed a legacy persona's lines as its own.
 
 Safe to re-run: entries already migrated are skipped. Before any change the
 whole data directory is copied to a timestamped backup next to it.
@@ -32,6 +32,7 @@ import chromadb
 
 import config
 
+# Legacy persona IDs (pre-v3) -> Greek Council ids.
 ID_MAP = {
     "kratos": "heracles",
     "dante": "hermes",

@@ -106,36 +106,29 @@ Each `.theme-*` sets `--persona-border`, but it doesn't appear wired to
 `.msg.persona`'s border in the diff. Either use it (persona bubbles get the theme
 accent border) or drop the unused variable.
 
-## Cleanup
-- `public/avatars/kratos_clean.png` was a scratch file and is (correctly) not
-  committed — delete it if it's no longer needed.
-
 ---
 
 # Persona swap → Greek Council (backend done, frontend done)
 
-The backend now serves six new persona ids. Old ids no longer exist, so until
-the items below land the widget shows missing avatars and default styling.
-Mapping (old → new): `kratos→heracles`, `dante→hermes`, `vergil→athena`,
-`jiraiya→prometheus`, `naruto→apollo`, `anya→hestia`. The picker buttons need no
-change (they come from `GET /api/personas`).
+Personas were redesigned in v3 as an original Greek mythology council; memory-service/migrate_v3_greek.py migrates older stores. The picker buttons come from
+`GET /api/personas`, so they needed no change.
 
 ## ✅ Completed
 
 ### [x] 1. Avatars — `public/avatars/<id>.png`, `<id>-thinking.gif`, `<id>-talking.gif`
-New art for all six. Original anime-style Greek gods, **not** copied from the
-*Hades* game, God of War, or any other franchise. Character notes:
+New art for all six. Original anime-style Greek gods, **not** copied from any
+existing game or other work. Character notes:
 - **heracles** — broad, scarred hero, lion-skin cloak, club; tired but kind eyes.
 - **hermes** — lean, grinning, winged sandals/cap, caduceus; mischievous.
 - **athena** — armored, helmet pushed back, owl, olive; calm and exact.
 - **prometheus** — older Titan, broken chain on one wrist, carries a flame in a fennel stalk; wry.
 - **apollo** — radiant, golden, lyre or bow, sun motif; beaming.
 - **hestia** — gentle woman in simple robes by a hearth fire; warm.
-Updated `tools/generate_all_avatars.py` (`personas`, `MOUTH_OFFSETS`, and `MOUTH_X` tuned for all six Greek Council faces) and moved old assets to `public/avatars/backup/`.
+Updated `tools/generate_all_avatars.py` (`personas`, `MOUTH_OFFSETS`, and `MOUTH_X` tuned for all six Greek Council faces).
 
 ### [x] 2. Themes — `public/styles.css`
-`.theme-kratos` … `.theme-anya` and the
-`.theme-<id> .chat-container::after` rules renamed to the six Greek ids and restyled
+The `.theme-<id>` and
+`.theme-<id> .chat-container::after` rules use the six Greek ids and restyled
 (heracles bronze/lion-gold, hermes silver/sky, athena olive/slate, prometheus ember/charcoal,
 apollo gold/sun, hestia hearth-amber/cream) with matching SVG motifs, and updated the comment at line 410.
 

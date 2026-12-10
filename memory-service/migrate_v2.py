@@ -91,7 +91,7 @@ def migrate():
         where={
             "$or": [
                 {"visibility": {"$eq": "public"}},
-                {"target": {"$eq": "kratos"}},
+                {"target": {"$eq": "kratos"}},  # a legacy persona ID (pre-v3)
                 {"target": {"$eq": "all"}},
             ]
         }
