@@ -24,9 +24,11 @@ Each speaks modern plain English (no thee/thou). Inter-member relationships come
 
 ### Why Greek myth (decided 2026-12)
 
-The original cast was anime/game characters (Kratos, Dante, Vergil, Jiraiya, Naruto, Anya). It was replaced because: (1) not everyone recognises them; (2) the repo and avatars are public and those characters are others' IP; Greek myth is public domain. Alternatives considered and rejected: **emotions** (single-note advisors, and anything built reads as *Inside Out*); **seven deadly sins** (all-vice cast — role-play research shows fidelity drops as a character's morality drops, and vices give jokes, not perspective); **original characters** (a name that carries no meaning gives a 4B model nothing to lean on — research shows anonymised names hurt role-play); **Indian epic figures** (excellent role fits — Karna, Chanakya, Birbal — but lower global recognition and more religious sensitivity; living deities were ruled out entirely). The six *roles* were kept; only the faces changed. Kratos/Vergil's register overlap is resolved: Heracles endures, Athena plans.
+Personas were redesigned in v3 as an original Greek mythology council; memory-service/migrate_v3_greek.py migrates older stores.
 
-Migration: `memory-service/migrate_v3_greek.py` remapped stored memories (`kratos→heracles`, `dante→hermes`, `vergil→athena`, `jiraiya→prometheus`, `naruto→apollo`, `anya→hestia`) and tagged old turns with `legacy_persona`; `server/context.js` then uses the user's words from those turns but never the old character's reply, so no old voice bleeds into a new member.
+Why Greek myth: the names are public domain and widely recognised, and a name that carries meaning gives a 4B model something to lean on (research shows anonymised names hurt role-play). Alternatives considered and rejected: **emotions** (single-note advisors); **seven deadly sins** (all-vice cast — role-play fidelity drops as a character's morality drops, and vices give jokes, not perspective); **original invented characters** (names with no meaning); **Indian epic figures** (excellent role fits — Karna, Chanakya, Birbal — but lower global recognition and more religious sensitivity; living deities were ruled out entirely). Heracles endures, Athena plans, so the two serious voices don't overlap.
+
+Migration: older stores are remapped from legacy persona IDs to the Greek ids, and migrated turns are tagged with `legacy_persona`; `server/context.js` then uses the user's words from those turns but never the old reply, so no old voice bleeds into a new member.
 
 ## Core Behavior Rules
 
@@ -69,7 +71,7 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 ## Tech Stack
 
 - **Local LLM:** Gemma 3 4B via Ollama — daily workhorse, free, runs offline
-  - Model stored on `D:\OllamaModels`, run at 4k context length (see VRAM note under Target Hardware)
+  - Model files kept on the larger data drive (via `OLLAMA_MODELS`), run at 4k context length (see VRAM note under Target Hardware)
 - **Cloud LLM (optional):** Google Gemini free tier, reached only via the manual `/deep` trigger; one turn at a time, with automatic fallback to local Gemma. Key read from env / a gitignored `.env` only (see Hybrid cloud strategy).
 - **Memory:** Local ChromaDB — verbatim storage + semantic retrieval — wrapped by a small local FastAPI service the Node app calls over localhost (see the "Memory engine" decision below). *Not* MemPalace.
 - **TTS:** **Piper** (chosen over Coqui) — local, free, a voice matched per persona, optional ffmpeg pitch-shift. **Implemented** (`server/tts.js`); fails soft to text-only.
@@ -121,7 +123,7 @@ Eventually each persona could map to a different model tier matching their chara
 
 ### Avatars
 
-- Keep original character designs, authentic to source material, anime style
+- Original character designs of the Greek figures, anime-inspired illustration style
 - Avatar sits in a corner of the desktop (pixelated or anime style both acceptable)
 - Start static or minimal idle animation; richer talking-sync animation is Phase 2
 - Don't over-invest in animation before the core chat + memory loop works
