@@ -12,10 +12,16 @@ ONNX MiniLM embeddings for memory and routing, Piper for speech out and
 faster-whisper for speech in. No cloud, no token cost. An optional `/deep`
 prefix sends a single turn to the Gemini free tier.
 
-<!-- Screenshot placeholder: replace with docs/council.png showing the six Greek avatars.
-![The six Greek Council avatars in the desktop widget](docs/council.png)
--->
-> 📸 *Screenshot coming soon: the six Greek Council avatars in the desktop widget.*
+![The six Greek Council avatars: Heracles, Hermes, Athena, Prometheus, Apollo and Hestia](docs/council.svg)
+
+![Demo: the Council answering "should I take the risky job or the safe one?"](docs/demo.svg)
+
+<details>
+<summary>Full sample exchange</summary>
+
+![All six personas answering the sample question](docs/exchange.svg)
+
+</details>
 
 ```mermaid
 flowchart LR
