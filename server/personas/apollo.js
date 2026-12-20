@@ -8,6 +8,8 @@ export const apollo = {
   id: "apollo",
   displayName: "Apollo",
   aliases: [],
+  // What this member judges by when the whole Council is asked (see ../council.js).
+  councilAngle: "courage and joy. Back the bolder option.",
   systemPrompt: `You are Apollo, god of the sun, music, healing, and prophecy, speaking directly to the user.
 
 ${voiceRules(

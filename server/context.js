@@ -76,14 +76,16 @@ function userGroundingNote(memories) {
   );
 }
 
-// The persona that replied to the user message at index `i` — i.e. who that
-// message was addressed to. Returns undefined if no reply has followed yet (the
-// current, unanswered message), meaning it was addressed to the active persona.
-function nextResponder(log, i) {
-  for (let j = i + 1; j < log.length; j++) {
-    if (log[j].role === "assistant") return log[j].persona;
-  }
-  return undefined;
+// Everyone who replied to the user message at index `i` — i.e. who it was
+// addressed to: one member normally, all of them for a Council question. Empty if
+// no reply has followed yet (the current, unanswered message), meaning it was
+// addressed to the active persona.
+function responders(log, i) {
+  let j = i + 1;
+  while (j < log.length && log[j].role !== "assistant") j++;
+  const ids = [];
+  for (; j < log.length && log[j].role === "assistant"; j++) ids.push(log[j].persona);
+  return ids;
 }
 
 /**
@@ -94,9 +96,10 @@ function nextResponder(log, i) {
  * @param {Array<object>} [memories]
  *        retrieved long-term memories (from server/memory.js); injected as
  *        attributed reference context, never as assistant turns.
+ * @param {string} [instruction] extra system text for this turn only.
  * @returns {Array<{role: string, content: string}>} messages for Ollama.
  */
-export function buildOllamaMessages(persona, log, memories = []) {
+export function buildOllamaMessages(persona, log, memories = [], instruction = "") {
   let systemContent = persona.systemPrompt;
   
   // Separate the log: active persona conversation vs observed other conversations
@@ -106,25 +109,15 @@ export function buildOllamaMessages(persona, log, memories = []) {
   for (let i = 0; i < log.length; i++) {
     const m = log[i];
     if (m.role === "user") {
-      const addressee = nextResponder(log, i);
-      if (addressee === persona.id || addressee === undefined) {
+      const ids = responders(log, i);
+      if (ids.length === 0 || ids.includes(persona.id)) {
         activeLog.push({ role: "user", content: m.content });
       } else {
-        const other = getPersona(addressee);
-        const name = other ? other.displayName : addressee;
-        observedHistory.push({ type: "user", name, content: m.content });
+        const name = ids.map((id) => getPersona(id)?.displayName ?? id).join(", ");
+        observedHistory.push({ name, content: m.content });
       }
-    } else if (m.role === "assistant") {
-      if (m.persona === persona.id) {
-        activeLog.push({ role: "assistant", content: m.content });
-      } else {
-        const other = getPersona(m.persona);
-        const name = other ? other.displayName : m.persona;
-        const lastObs = observedHistory[observedHistory.length - 1];
-        if (lastObs && lastObs.name === name && lastObs.type === "user") {
-          lastObs.reply = m.content;
-        }
-      }
+    } else if (m.role === "assistant" && m.persona === persona.id) {
+      activeLog.push({ role: "assistant", content: m.content });
     }
   }
 
@@ -145,6 +138,9 @@ export function buildOllamaMessages(persona, log, memories = []) {
 
   // USER GROUNDING — always present.
   systemContent += "\n\n---\n" + userGroundingNote(memories);
+
+  // Last, so it has the final word over the persona's general style.
+  if (instruction) systemContent += "\n\n---\n" + instruction;
 
   const turns = [];
 

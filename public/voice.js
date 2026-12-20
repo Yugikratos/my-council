@@ -16,6 +16,10 @@ class VoiceManager {
     this.isPlaying = false;
     this.isFinished = false;
 
+    // Hooks for app.js: whose clip is starting, and when speech is over.
+    this.onSpeaker = null;
+    this.onFinished = null;
+
     // Handle end of sentence playback
     this.audio.addEventListener("ended", () => {
       this.onSentenceEnded();
@@ -32,7 +36,7 @@ class VoiceManager {
   setMuted(muted) {
     this.muted = !!muted;
     if (this.muted) {
-      this.stop();
+      this.finish();
     }
   }
 
@@ -48,13 +52,19 @@ class VoiceManager {
     this.updateSpeakingState();
   }
 
+  // Speech is over (played to the end, or muted), as opposed to being replaced.
+  finish() {
+    this.stop();
+    this.onFinished?.();
+  }
+
   // Handles an incoming SSE audio event
   handleAudioEvent(event) {
     if (this.muted) {
       return; // Skip audio fetching and processing entirely when muted
     }
 
-    const { utteranceId, seq, url, last } = event;
+    const { utteranceId, seq, url, last, personaId } = event;
 
     // Detect if a new utterance has started, stop and switch immediately
     if (this.activeUtteranceId !== utteranceId) {
@@ -69,7 +79,7 @@ class VoiceManager {
         existing.last = true;
       }
     } else {
-      this.queue.push({ seq, url, last });
+      this.queue.push({ seq, url, last, personaId });
       // Keep queue sorted by sequence index
       this.queue.sort((a, b) => a.seq - b.seq);
     }
@@ -93,6 +103,7 @@ class VoiceManager {
       const nextItem = this.queue[nextItemIndex];
       this.isPlaying = true;
       this.nextSeqToPlay++;
+      if (nextItem.personaId) this.onSpeaker?.(nextItem.personaId);
       this.updateSpeakingState();
 
       this.audio.src = nextItem.url;
@@ -103,7 +114,7 @@ class VoiceManager {
     } else {
       // If we are finished receiving events and have played everything, clean up
       if (this.isFinished && this.nextSeqToPlay >= this.queue.length) {
-        this.stop();
+        this.finish();
       }
     }
   }
@@ -115,7 +126,7 @@ class VoiceManager {
     // Check if the item we just completed was the last sentence
     const lastItem = this.queue.find((item) => item.last);
     if (lastItem && this.nextSeqToPlay > lastItem.seq) {
-      this.stop();
+      this.finish();
       return;
     }
 

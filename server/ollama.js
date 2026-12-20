@@ -41,9 +41,10 @@ export async function prewarmOllama() {
  *
  * @param {Array<{role: string, content: string}>} messages - the full message
  *        list: system prompt first, then the alternating user/assistant turns.
+ * @param {{signal?: AbortSignal}} [opts] signal stops generation early.
  * @returns {AsyncGenerator<string>} yields response text chunks as they arrive.
  */
-export async function* streamChat(messages) {
+export async function* streamChat(messages, { signal } = {}) {
   let response;
   try {
     response = await fetch(`${baseUrl}/api/chat`, {
@@ -57,9 +58,12 @@ export async function* streamChat(messages) {
         keep_alive: keepAlive,
         options,
       }),
-      signal: AbortSignal.timeout(90_000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(90_000)])
+        : AbortSignal.timeout(90_000),
     });
   } catch (err) {
+    if (signal?.aborted) throw err; // our own cancel, not an Ollama problem
     if (err.name === "TimeoutError") {
       throw new Error(`Ollama timed out waiting for model "${model}" to load into VRAM after 90s.`);
     }

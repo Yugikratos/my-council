@@ -41,6 +41,9 @@ flowchart LR
   model: a regex pass for names and vocatives, then cosine similarity against
   persona anchors using the MiniLM model already loaded for memory (under 15ms on
   CPU), then "sticky speaker" for short follow-ups.
+- **Six separate voices, one question.** "Council, ..." makes all six members
+  answer. Each is prompted separately and never sees the others' replies, because
+  a small model copies any voice it is shown.
 - **Memory partitioning and consolidation.** Every memory carries
   `visibility`/`target` metadata and retrieval filters at the index, so a private
   chat with one persona never leaks into another's context. While the user is
@@ -89,6 +92,9 @@ What works now:
     models, or the STT service down, the app just runs text-only and never errors.
 - All six personas of the Greek Council — Heracles, Hermes, Athena, Prometheus,
   Apollo, Hestia — each in character and aware it is one of the Council
+- **Ask the whole Council:** start a message with `Council,` (e.g. *"Council, should
+  I take the risky job?"*) and all six members answer in turn, one short verdict
+  each, spoken in their own voices. Anything else gets one member, as usual.
 - Header persona picker; switching keeps one continuous, correctly-attributed
   transcript (only the active persona ever occupies the assistant role)
 - **Shared long-term memory** across sessions via local ChromaDB: each exchange
@@ -228,6 +234,7 @@ my-council/
 │   ├── idle-detector.js   # idle detector & instant live chat preemption daemon
 │   ├── ollama.js          # Ollama client: streams /api/chat responses
 │   ├── cloud.js           # Gemini client for /deep turns (key from env only)
+│   ├── council.js         # "Council, ..." questions: one verdict from every member
 │   ├── context.js         # builds prompt (attribution + RBAC-filtered memory injection)
 │   ├── memory.js          # Node client for memory service (RBAC query + store)
 │   ├── tts.js             # Piper synthesis + per-persona voices + ffmpeg pitch
