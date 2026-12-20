@@ -2,7 +2,7 @@
 
 Asynchronous batch process that runs during idle intervals to:
 1. Extract unconsolidated raw turns (bounded micro-batches <= 10).
-2. Distill enduring facts, preferences, and milestones via local Ollama (gemma3:4b).
+2. Distill enduring facts, preferences, and milestones via the local Ollama model.
 3. Enforce privacy boundaries IN CODE, not by the LLM: each batch holds turns
    from a single scope (same visibility + target), and every fact distilled
    from it inherits that scope. A private 1-on-1 turn can never become public.
@@ -49,11 +49,11 @@ If no enduring facts exist in the turns, output: {"facts": []}
 def call_ollama_distill(
     turns_text: str,
     ollama_url: str = "http://127.0.0.1:11434",
-    model: str = "gemma3:4b",
+    model: str = config.OLLAMA_MODEL,
     timeout_sec: float = 60.0,
     is_aborted: Optional[Callable[[], bool]] = None
 ) -> List[Dict]:
-    """Call Ollama gemma3:4b with streaming JSON format to allow instant mid-generation preemption."""
+    """Call the local Ollama model with streaming JSON format to allow instant mid-generation preemption."""
     endpoint = f"{ollama_url.rstrip('/')}/api/chat"
     payload = {
         "model": model,
@@ -62,6 +62,7 @@ def call_ollama_distill(
             {"role": "user", "content": f"Extract enduring facts from these conversational turns:\n\n{turns_text}"}
         ],
         "format": "json",
+        "think": False,
         "stream": True,
         "keep_alive": "60m",
         "options": {
@@ -168,7 +169,7 @@ def consolidate_batch(
     collection,
     batch_size: int = 10,
     ollama_url: str = "http://127.0.0.1:11434",
-    model: str = "gemma3:4b",
+    model: str = config.OLLAMA_MODEL,
     is_aborted: Optional[Callable[[], bool]] = None
 ) -> dict:
     """Execute one bounded micro-batch of memory consolidation."""

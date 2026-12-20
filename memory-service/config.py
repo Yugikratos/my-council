@@ -29,6 +29,10 @@ STORE_FILTER_ENABLED = True
 # model download, and it keeps the GPU's VRAM free for Gemma.
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
+# Ollama model that distills facts during consolidation. The Node app sends its own
+# model with each request; this is the fallback when a caller names none.
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gemma4:e2b-it-qat")
+
 # Where this service listens; Node talks to it over localhost.
 HOST = os.environ.get("COUNCIL_MEMORY_HOST", "127.0.0.1")
 PORT = int(os.environ.get("COUNCIL_MEMORY_PORT", "8000"))

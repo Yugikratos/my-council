@@ -286,13 +286,13 @@ app.post("/api/chat", async (req, res) => {
         message:
           "Can't reach Ollama. Make sure it's running (launch the Ollama app, " +
           "or run `ollama serve` in another terminal) and that the model is " +
-          "pulled (`ollama pull gemma3:4b`), then try again.",
+          `pulled (\`ollama pull ${config.ollama.model}\`), then try again.`,
       });
     } else if (msg.includes("Ollama returned")) {
       send({
         type: "error",
         message:
-          `Ollama error (${msg}). If Gemma 3 was cold-loading into GPU VRAM, ` +
+          `Ollama error (${msg}). If the model was still loading, ` +
           "please wait a moment and send your message again.",
       });
     } else {
@@ -341,6 +341,6 @@ app.listen(config.port, "127.0.0.1", () => {
   // Warm ONE voice in the BACKGROUND after the port is open.
   prewarm(DEFAULT_PERSONA_ID);
 
-  // Pre-warm and pin Gemma 3 in GPU VRAM in the BACKGROUND (non-blocking).
+  // Pre-warm and pin the local model in the BACKGROUND (non-blocking).
   prewarmOllama();
 });

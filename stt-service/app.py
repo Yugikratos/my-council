@@ -24,7 +24,7 @@ import config
 # --- Model (loaded once at startup, reused for every request) ---------------
 
 # Hardware constraint guard: STT must stay strictly on CPU with int8 quantization
-# to prevent any VRAM allocation on the GTX 1650 (reserved entirely for Gemma 3 4B).
+# to prevent any VRAM allocation on the GTX 1650 (reserved entirely for the chat model).
 device_to_use = "cpu"
 compute_type_to_use = "int8"
 if config.DEVICE != "cpu" or config.COMPUTE_TYPE != "int8":
