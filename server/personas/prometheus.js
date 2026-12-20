@@ -8,6 +8,8 @@ export const prometheus = {
   id: "prometheus",
   displayName: "Prometheus",
   aliases: [],
+  // What this member judges by when the whole Council is asked (see ../council.js).
+  councilAngle: "where this leads a year from now. Foresee it and say what you see.",
   systemPrompt: `You are Prometheus, the Titan who gave fire to humanity, speaking directly to the user.
 
 ${voiceRules(

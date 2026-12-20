@@ -41,6 +41,11 @@ export function personaNames() {
   return [...nameToId.keys()];
 }
 
+// Every member, in roster order (used when the whole Council answers).
+export function allPersonas() {
+  return [...roster];
+}
+
 // Public-facing list (no system prompts) — used to populate the UI picker.
 export function listPersonas() {
   return roster.map(({ id, displayName }) => ({ id, displayName }));

@@ -62,7 +62,7 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 1. App launches → one persona selected (random) → avatar appears in a corner of the desktop
 2. User sends message (text first; voice later)
 3. App retrieves relevant past context from the shared memory (ChromaDB, semantic search — not full history)
-4. Message + persona system prompt + persona-awareness + retrieved memory → local LLM (Gemma 3 4B via Ollama)
+4. Message + persona system prompt + persona-awareness + retrieved memory → local LLM (Gemma 4 E2B via Ollama)
 5. LLM generates in-character response
 6. Response displayed (and later spoken via local TTS)
 7. Exchange stored back into memory (verbatim)
@@ -70,8 +70,8 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 
 ## Tech Stack
 
-- **Local LLM:** Gemma 3 4B via Ollama — daily workhorse, free, runs offline
-  - Model files kept on the larger data drive (via `OLLAMA_MODELS`), run at 4k context length (see VRAM note under Target Hardware)
+- **Local LLM:** Gemma 4 E2B (`gemma4:e2b-it-qat`) via Ollama, with thinking off — daily workhorse, free, runs offline
+  - Model files kept on the SSD (C:), because loading from the D: hard disk is slow, run at 4k context length (see VRAM note under Target Hardware)
 - **Cloud LLM (optional):** Google Gemini free tier, reached only via the manual `/deep` trigger; one turn at a time, with automatic fallback to local Gemma. Key read from env / a gitignored `.env` only (see Hybrid cloud strategy).
 - **Memory:** Local ChromaDB — verbatim storage + semantic retrieval — wrapped by a small local FastAPI service the Node app calls over localhost (see the "Memory engine" decision below). *Not* MemPalace.
 - **TTS:** **Piper** (chosen over Coqui) — local, free, a voice matched per persona, optional ffmpeg pitch-shift. **Implemented** (`server/tts.js`); fails soft to text-only.
@@ -109,7 +109,7 @@ Closest existing projects: Mimir's Memory Hub (multi-character, but SEPARATE mem
 
 The intended tiering:
 
-- Gemma 3 4B (local) handles the bulk of daily conversation — free
+- Gemma 4 E2B (local) handles the bulk of daily conversation — free
 - Gemini free tier as a no-cost quality booster when local falls short (note: Gemini Pro web subscription does NOT include API; only the separate free API tier does)
 - Claude API only for rare deep/complex moments — pay-per-token, used sparingly
 - Open question the user is leaning toward: possibly drop Claude entirely to avoid any spend, running local + Gemini free only. Decide after living with local-only.
@@ -148,8 +148,8 @@ Eventually each persona could map to a different model tier matching their chara
 - ASUS laptop, Windows 11 Home, PowerShell
 - CPU: Intel i7-9750H (6 cores / 12 threads)
 - RAM: 16GB
-- GPU: NVIDIA GTX 1650, 4GB VRAM — **the binding constraint**; model must fit in ~4GB or it spills to CPU/RAM and slows down. This is why Gemma 3 4B (Q4, ~2.5–3GB) is the chosen size and a 4k (not larger) context is used.
-- Storage: C: ~34GB free (avoid — SSD, tight); D: ~530GB free (use for models, repo, node_modules)
+- GPU: NVIDIA GTX 1650, 4GB VRAM — **the binding constraint**; models that don't fit spill to CPU/RAM. Gemma 4 E2B (4.3GB download) was chosen on 2026-12-20 over Gemma 3 4B, Qwen3.5 4B and Bonsai 2 9B after a local test: only ~38% of it sat on the GPU, yet it ran at ~43 tokens/s against ~16 for Gemma 3 4B. Keep the 4k context.
+- Storage: C: SSD, tight (~30GB free; use for the Ollama model only); D: HDD, ~440GB free (repo, node_modules)
 - Expectation: responses stream at a readable pace, not instant. Fine for conversation. Drop to a ~1B model only if 4B feels too slow.
 
 ## Development Environment
@@ -189,13 +189,20 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 - **Tier 3 (Sticky Speaker Inertia):** Short follow-ups (< 4 words, e.g. *"Why?"*, *"Tell me more"*) or low-confidence matches (< 0.35) stick to the active speaker, preventing conversational whiplash.
 - **UI Integration:** "⚡ Council" auto-route button in header picker; emits `{ type: "route", personaId, displayName }` to dynamically update avatar and theme.
 
+### Council mode — all six answer (`server/council.js`)
+- **Trigger:** only when the user addresses the Council ("Council, ...", "@council", "ask the Council", or the same spoken without the comma), whichever member is selected. Everything else still gets one member. `/deep` is ignored here, to protect the Gemini free-tier limit.
+- **Isolation:** members are prompted one after another and never see each other's replies from that turn, so no voice bleed. The cost: they can't rebut each other directly.
+- **Distinct verdicts:** each persona file has a `councilAngle`, and `openingRule()` picks how the answer should start from the type of question. Keep sample answers OUT of that prompt: Gemma 4 E2B copied one into about a quarter of its replies.
+- **Speech:** one utterance for the whole turn, each clip tagged with its `personaId`. The client switches avatar and theme when a clip *plays*, not when its text arrives.
+- **Memory:** stored once as a public turn (`persona_id: "council"`, `target: "all"`), so six copies can't crowd out retrieval.
+
 ### 3. Pipeline Streaming (Sentence-Chunking & FIFO Piper Queue)
 - **Real-Time Token Chunker (`server/sentence-streamer.js`):** Emits complete sentences mid-stream with lookbehind guards against abbreviations (`Mr.`, `Dr.`, `vs.`, `e.g.`), decimals (`3.14`), and ellipsis (`...`). Enforces a `>= 20 char` minimum threshold so short interjections (*"Hmm."*, *"Wait."*) merge into the next clause.
 - **Single-Worker FIFO Pipeline (`server/tts-pipeline.js`):** Locks Piper synthesis concurrency to 1 to preserve CPU headroom for token generation on the Intel i7-9750H. Audio segment 0 is synthesized and delivered to the client while the LLM is drafting subsequent sentences, reducing Time-To-First-Audio (TTFA) by ~60%.
 - **Client Playback Sync (`public/voice.js`):** Audio events are progressively received and played sequentially while generating.
 
 ### 4. Sleep Cycle Consolidation ETL (Background Distillation)
-- **Extraction & Distillation (`memory-service/consolidator.py`):** Background job processes micro-batches ($\le 10$) of unconsolidated `raw_turn` records, calling local Ollama `gemma3:4b` (`format: "json"`) to crystallize biographical facts, skills, and preferences while discarding transient banter.
+- **Extraction & Distillation (`memory-service/consolidator.py`):** Background job processes micro-batches ($\le 10$) of unconsolidated `raw_turn` records, calling the app's local Ollama model (`format: "json"`) to crystallize biographical facts, skills, and preferences while discarding transient banter.
 - **Semantic Deduplication:** Checks existing `consolidated_fact` entries in ChromaDB (skips insertion if cosine distance < 0.15).
 - **Archival & Pruning:** Appends processed turns to `memory-service/chroma-data/raw_turns_archive.jsonl` (never losing raw history) and deletes them from active ChromaDB vector storage to keep vector search dense and fast.
 - **Idle Daemon & Instant Preemption (`server/idle-detector.js`):** Runs after 5 minutes of inactivity. If a user message arrives at `/api/chat`, `idleDetector.preempt()` calls `POST /consolidate/abort`, terminating Ollama streaming immediately to free the GPU for live conversation.
@@ -205,7 +212,7 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 - Richer avatar animations, talking sync — **partially done:** per-state thinking/talking GIFs and emotion poses ship (see "Avatars" above); finer lip-sync still open
 - Voice input / wake word — **voice input done** (local faster-whisper STT + mic toggle with silence detection; see "Voice input" above); wake word still open
 - Mood tracking across personas
-- Multi-persona group conversations
+- Multi-persona group conversations — **first slice done:** Council mode (all six answer one question). Members replying to each other is still open
 - Optional cloud tier — **first slice done:** manual `/deep` → Gemini free tier (see Hybrid cloud strategy above). Still open: a Claude tier, and auto-routing instead of the manual trigger
 - Per-persona model assignment
 - Persona customization UI

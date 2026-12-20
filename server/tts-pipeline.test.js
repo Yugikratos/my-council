@@ -71,3 +71,27 @@ test("tts-pipeline cancellation drops remaining queue", async () => {
   assert.ok(events.length <= 1, "Cancelled pipeline should drop subsequent items");
 });
 
+test("tts-pipeline uses each speaker's voice and leaves no gap when a sentence fails", async () => {
+  const events = [];
+  const voices = [];
+  const pipeline = createTtsPipeline({
+    personaId: "heracles",
+    utteranceId: "council-utt",
+    onAudioReady: (evt) => events.push(evt),
+    synthesizeFn: async (text, personaId) => {
+      voices.push(personaId);
+      return personaId === "hermes" ? null : `/tmp/${personaId}.wav`;
+    },
+    registerAudioFn: () => {},
+  });
+
+  pipeline.enqueue("One.");
+  pipeline.enqueue("Two.", false, "hermes");
+  pipeline.enqueue("Three.", false, "athena");
+  pipeline.finish();
+  await pipeline.drain();
+
+  assert.deepEqual(voices, ["heracles", "hermes", "athena"]);
+  assert.deepEqual(events.map((e) => [e.seq, e.personaId]), [[0, "heracles"], [1, "athena"]]);
+  assert.equal(events.at(-1).last, true);
+});

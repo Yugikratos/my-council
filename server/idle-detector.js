@@ -80,7 +80,7 @@ export class IdleDetector {
         const res = await fetch(`${this.memoryUrl}/consolidate`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ batch_size: 10 }),
+          body: JSON.stringify({ batch_size: 10, model: config.ollama.model }),
         });
         if (res.ok) {
           const result = await res.json();

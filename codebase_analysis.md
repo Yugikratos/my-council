@@ -1,6 +1,6 @@
 # My Council — Codebase Analysis
 
-**My Council** is a local-first desktop AI companion application. It allows users to chat with six distinct Greek-myth personas (collectively **the Council**) who share a single long-term memory pool and reside in a transparent, frameless desktop avatar widget. The project runs completely locally, utilizing Gemma 3 4B via Ollama for text generation, ChromaDB for memory, faster-whisper for speech-to-text (STT), and Piper for text-to-speech (TTS), with an optional hybrid cloud toggle (`/deep`) for Google Gemini.
+**My Council** is a local-first desktop AI companion application. It allows users to chat with six distinct Greek-myth personas (collectively **the Council**) who share a single long-term memory pool and reside in a transparent, frameless desktop avatar widget. The project runs completely locally, utilizing Gemma 4 E2B via Ollama for text generation, ChromaDB for memory, faster-whisper for speech-to-text (STT), and Piper for text-to-speech (TTS), with an optional hybrid cloud toggle (`/deep`) for Google Gemini.
 
 ---
 
@@ -20,7 +20,7 @@ graph TD
     end
 
     subgraph Local LLM & Media Engines
-        Ollama[Ollama: gemma3:4b]
+        Ollama[Ollama: gemma4:e2b]
         Piper[Piper TTS]
         FFmpeg[FFmpeg Pitch Shifter]
     end

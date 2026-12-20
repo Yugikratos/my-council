@@ -179,6 +179,14 @@ function runPiper(modelPath, outPath, voice, text) {
   });
 }
 
+/** Whether this persona can be spoken right now (piper and its voice are present). */
+export function canSpeak(personaId) {
+  const voice = voiceFor(personaId);
+  return Boolean(
+    config.tts.enabled && voice && existsSync(config.tts.piperPath) && existsSync(modelPathFor(voice))
+  );
+}
+
 /**
  * Synthesize one cleaned sentence to a WAV file.
  * @param {string} text       a single cleaned sentence (caller pre-cleans)
