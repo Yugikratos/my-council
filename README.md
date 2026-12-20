@@ -7,7 +7,7 @@
 (Heracles, Hermes, Athena, Prometheus, Apollo and Hestia, collectively *the
 Council*) live in a small always-on-top Electron widget, share one persistent
 memory, know about each other, and talk back out loud. Everything runs offline
-on a laptop with a 4GB GPU: Gemma 3 4B through Ollama for replies, ChromaDB with
+on a laptop with a 4GB GPU: Gemma 4 E2B through Ollama for replies, ChromaDB with
 ONNX MiniLM embeddings for memory and routing, Piper for speech out and
 faster-whisper for speech in. No cloud, no token cost. An optional `/deep`
 prefix sends a single turn to the Gemini free tier.
@@ -22,7 +22,7 @@ flowchart LR
     UI["UI / Electron widget<br/>(public/*, main.js)"] -->|"POST /api/chat (SSE)"| EX["Express server<br/>(server/)"]
     EX --> RT["ONNX semantic router<br/>(lexical → MiniLM → sticky)"]
     RT --> PP["Persona prompts<br/>(server/personas)"]
-    PP --> OL["Ollama · gemma3:4b<br/>(4k context, GPU)"]
+    PP --> OL["Ollama · gemma4:e2b<br/>(4k context, GPU + CPU)"]
     EX <-->|"store / retrieve"| MEM[("Memory service<br/>FastAPI + ChromaDB<br/>partitioned by persona")]
     MEM -.->|"idle consolidation"| OL
     OL -->|"tokens"| SS["Sentence streamer"]
@@ -34,8 +34,8 @@ flowchart LR
 
 ### Engineering decisions
 
-- **4GB VRAM guard.** The GTX 1650 holds only Gemma 3 4B (Q4) plus a 4k KV
-  cache, so nothing else touches the GPU: embeddings, routing, TTS and STT all run
+- **4GB VRAM guard.** Gemma 4 E2B with a 4k context only partly fits the GTX
+  1650, so nothing else touches the GPU: embeddings, routing, TTS and STT all run
   on CPU. Long-term recall comes from retrieval, not a big context window.
 - **Zero-VRAM routing.** Picking which Council member answers costs no second
   model: a regex pass for names and vocatives, then cosine similarity against
@@ -65,7 +65,7 @@ lip-sync, mood tracking) is Phase 2.
 
 What works now:
 
-- Node.js + Express backend, streaming replies from local Ollama (`gemma3:4b`)
+- Node.js + Express backend, streaming replies from local Ollama (`gemma4:e2b-it-qat`)
 - Plain HTML/CSS/JS chat UI — no React, no build step (runs in a browser at
   `localhost:3000`, or in the Electron desktop widget below)
 - **Desktop avatar widget (Electron):** a frameless, transparent, always-on-top
@@ -148,7 +148,7 @@ My Council v2 upgrades the system to an enterprise-grade multi-agent runtime, ad
    │                     ISOLATED PROMPT & LLM GENERATION                          │
    │                                                                               │
    │  [Active Persona System Prompt] + [Attributed Memories] + [History]           │
-   │  ──► Local Gemma 3 4B (Ollama, GPU VRAM) / Optional Gemini Cloud (/deep)      │
+   │  ──► Local Gemma 4 E2B (Ollama, GPU+CPU) / Optional Gemini Cloud (/deep)      │
    └──────────────────────────────────────┬────────────────────────────────────────┘
                                           │ Streamed Tokens
                                           ▼
@@ -203,7 +203,7 @@ My Council v2 upgrades the system to an enterprise-grade multi-agent runtime, ad
 
 4. **Background Memory Consolidation (Sleep Cycle ETL):**
    - When the system is idle for $\ge 5$ minutes, an asynchronous daemon triggers bounded micro-batch distillation ($\le 10$ raw turns).
-   - Local Gemma 3 4B distills enduring facts, promoting general facts to `visibility: "public"` while keeping private confessions `visibility: "private"`.
+   - Local Gemma 4 E2B distills enduring facts, promoting general facts to `visibility: "public"` while keeping private confessions `visibility: "private"`.
    - Semantic deduplication prevents near-duplicate insertions (cosine distance $< 0.15$).
    - Raw turns are appended to an append-only `raw_turns_archive.jsonl` backup before being pruned from active vector storage.
    - **Live Chat Preemption:** Any incoming user message immediately aborts Ollama's background generation, returning GPU priority to live chat.
@@ -262,7 +262,7 @@ my-council/
 - **Node.js 18+** (the backend uses the built-in `fetch`)
 - **Ollama** running, with the model pulled:
   ```powershell
-  ollama pull gemma3:4b
+  ollama pull gemma4:e2b-it-qat
   ```
 - **Python 3.12** for the memory service (and the optional STT service). The
   memory engine (ChromaDB) needs native packages that don't yet have prebuilt
@@ -521,7 +521,7 @@ Invoke-WebRequest http://127.0.0.1:8000/health -UseBasicParsing | Select-Object 
 | -------------- | ---------------- | ----------------------------- |
 | Server port    | `PORT`           | `3000`                        |
 | Ollama URL     | `OLLAMA_URL`     | `http://localhost:11434`      |
-| Ollama model   | `OLLAMA_MODEL`   | `gemma3:4b`                   |
+| Ollama model   | `OLLAMA_MODEL`   | `gemma4:e2b-it-qat`           |
 | Memory URL     | `MEMORY_URL`     | `http://127.0.0.1:8000`       |
 | Memory on/off  | `MEMORY_ENABLED` | `true`                        |
 | Cloud on/off   | `CLOUD_ENABLED`  | `true`                        |

@@ -4,7 +4,7 @@
 
 import { config } from "./config.js";
 
-const { baseUrl, model, options, keepAlive } = config.ollama;
+const { baseUrl, model, options, keepAlive, think } = config.ollama;
 
 // Thrown when we can't reach Ollama at all (e.g. it isn't running). The server
 // catches this specifically to show a friendly "start Ollama" message.
@@ -53,6 +53,7 @@ export async function* streamChat(messages) {
         model,
         messages,
         stream: true,
+        think,
         keep_alive: keepAlive,
         options,
       }),

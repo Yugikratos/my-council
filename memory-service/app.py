@@ -78,6 +78,7 @@ class RouteRequest(BaseModel):
 
 class ConsolidateRequest(BaseModel):
     batch_size: Optional[int] = 10
+    model: Optional[str] = None
 
 
 # --- Endpoints -------------------------------------------------------------
@@ -216,6 +217,7 @@ def consolidate(req: ConsolidateRequest):
         result = consolidate_batch(
             collection=collection,
             batch_size=req.batch_size or 10,
+            model=req.model or config.OLLAMA_MODEL,
             is_aborted=is_aborted,
         )
         return {"ok": True, **result}

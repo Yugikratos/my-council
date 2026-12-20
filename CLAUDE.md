@@ -62,7 +62,7 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 1. App launches → one persona selected (random) → avatar appears in a corner of the desktop
 2. User sends message (text first; voice later)
 3. App retrieves relevant past context from the shared memory (ChromaDB, semantic search — not full history)
-4. Message + persona system prompt + persona-awareness + retrieved memory → local LLM (Gemma 3 4B via Ollama)
+4. Message + persona system prompt + persona-awareness + retrieved memory → local LLM (Gemma 4 E2B via Ollama)
 5. LLM generates in-character response
 6. Response displayed (and later spoken via local TTS)
 7. Exchange stored back into memory (verbatim)
@@ -70,8 +70,8 @@ To support Text-to-Speech (TTS) integration, the system prompts and context inje
 
 ## Tech Stack
 
-- **Local LLM:** Gemma 3 4B via Ollama — daily workhorse, free, runs offline
-  - Model files kept on the larger data drive (via `OLLAMA_MODELS`), run at 4k context length (see VRAM note under Target Hardware)
+- **Local LLM:** Gemma 4 E2B (`gemma4:e2b-it-qat`) via Ollama, with thinking off — daily workhorse, free, runs offline
+  - Model files kept on the SSD (C:), because loading from the D: hard disk is slow, run at 4k context length (see VRAM note under Target Hardware)
 - **Cloud LLM (optional):** Google Gemini free tier, reached only via the manual `/deep` trigger; one turn at a time, with automatic fallback to local Gemma. Key read from env / a gitignored `.env` only (see Hybrid cloud strategy).
 - **Memory:** Local ChromaDB — verbatim storage + semantic retrieval — wrapped by a small local FastAPI service the Node app calls over localhost (see the "Memory engine" decision below). *Not* MemPalace.
 - **TTS:** **Piper** (chosen over Coqui) — local, free, a voice matched per persona, optional ffmpeg pitch-shift. **Implemented** (`server/tts.js`); fails soft to text-only.
@@ -109,7 +109,7 @@ Closest existing projects: Mimir's Memory Hub (multi-character, but SEPARATE mem
 
 The intended tiering:
 
-- Gemma 3 4B (local) handles the bulk of daily conversation — free
+- Gemma 4 E2B (local) handles the bulk of daily conversation — free
 - Gemini free tier as a no-cost quality booster when local falls short (note: Gemini Pro web subscription does NOT include API; only the separate free API tier does)
 - Claude API only for rare deep/complex moments — pay-per-token, used sparingly
 - Open question the user is leaning toward: possibly drop Claude entirely to avoid any spend, running local + Gemini free only. Decide after living with local-only.
@@ -148,8 +148,8 @@ Eventually each persona could map to a different model tier matching their chara
 - ASUS laptop, Windows 11 Home, PowerShell
 - CPU: Intel i7-9750H (6 cores / 12 threads)
 - RAM: 16GB
-- GPU: NVIDIA GTX 1650, 4GB VRAM — **the binding constraint**; model must fit in ~4GB or it spills to CPU/RAM and slows down. This is why Gemma 3 4B (Q4, ~2.5–3GB) is the chosen size and a 4k (not larger) context is used.
-- Storage: C: ~34GB free (avoid — SSD, tight); D: ~530GB free (use for models, repo, node_modules)
+- GPU: NVIDIA GTX 1650, 4GB VRAM — **the binding constraint**; models that don't fit spill to CPU/RAM. Gemma 4 E2B (4.3GB download) was chosen on 2026-12-20 over Gemma 3 4B, Qwen3.5 4B and Bonsai 2 9B after a local test: only ~38% of it sat on the GPU, yet it ran at ~43 tokens/s against ~16 for Gemma 3 4B. Keep the 4k context.
+- Storage: C: SSD, tight (~30GB free; use for the Ollama model only); D: HDD, ~440GB free (repo, node_modules)
 - Expectation: responses stream at a readable pace, not instant. Fine for conversation. Drop to a ~1B model only if 4B feels too slow.
 
 ## Development Environment
@@ -195,7 +195,7 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 - **Client Playback Sync (`public/voice.js`):** Audio events are progressively received and played sequentially while generating.
 
 ### 4. Sleep Cycle Consolidation ETL (Background Distillation)
-- **Extraction & Distillation (`memory-service/consolidator.py`):** Background job processes micro-batches ($\le 10$) of unconsolidated `raw_turn` records, calling local Ollama `gemma3:4b` (`format: "json"`) to crystallize biographical facts, skills, and preferences while discarding transient banter.
+- **Extraction & Distillation (`memory-service/consolidator.py`):** Background job processes micro-batches ($\le 10$) of unconsolidated `raw_turn` records, calling the app's local Ollama model (`format: "json"`) to crystallize biographical facts, skills, and preferences while discarding transient banter.
 - **Semantic Deduplication:** Checks existing `consolidated_fact` entries in ChromaDB (skips insertion if cosine distance < 0.15).
 - **Archival & Pruning:** Appends processed turns to `memory-service/chroma-data/raw_turns_archive.jsonl` (never losing raw history) and deletes them from active ChromaDB vector storage to keep vector search dense and fast.
 - **Idle Daemon & Instant Preemption (`server/idle-detector.js`):** Runs after 5 minutes of inactivity. If a user message arrives at `/api/chat`, `idleDetector.preempt()` calls `POST /consolidate/abort`, terminating Ollama streaming immediately to free the GPU for live conversation.
