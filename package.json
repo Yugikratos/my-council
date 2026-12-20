@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Local-first desktop AI companion — the Council. Six personas share one memory and run on local Ollama (Gemma 3 4B), with an optional /deep Gemini turn and an Electron desktop widget.",
+  "description": "Local-first desktop AI companion — the Council. Six personas share one memory and run on local Ollama (Gemma 4 E2B), with an optional /deep Gemini turn and an Electron desktop widget.",
   "main": "main.js",
   "scripts": {
     "start": "node server/index.js",

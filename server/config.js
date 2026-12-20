@@ -21,15 +21,19 @@ export const config = {
     // Local Ollama HTTP API. Ollama serves here by default.
     baseUrl: process.env.OLLAMA_URL || "http://localhost:11434",
 
-    // The model must already be pulled in Ollama (`ollama pull gemma3:4b`).
-    model: process.env.OLLAMA_MODEL || "gemma3:4b",
+    // The model must already be pulled in Ollama (`ollama pull gemma4:e2b-it-qat`).
+    // Memory consolidation uses this same model (see idle-detector.js).
+    model: process.env.OLLAMA_MODEL || "gemma4:e2b-it-qat",
+
+    // Thinking models reason silently before answering, which would delay speech.
+    think: false,
 
     // Duration to pin the model in GPU VRAM (avoids Ollama's 5m idle eviction).
     keepAlive: process.env.OLLAMA_KEEP_ALIVE || "60m",
 
-    // Generation parameters passed to Ollama. 4k context keeps the 4B model's
-    // weights + KV cache within the GTX 1650's 4GB VRAM (avoids spilling to
-    // CPU/RAM); long-term recall comes from the memory layer, not a big window.
+    // Generation parameters passed to Ollama. A 4k context keeps
+    // the KV cache small on the GTX 1650's 4GB VRAM; long-term recall comes from
+    // the memory layer, not a big window.
     // temperature gives the persona room to breathe without going off the rails.
     options: {
       num_ctx: 4096,
