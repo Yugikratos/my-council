@@ -12,15 +12,16 @@ import { createReadStream } from "node:fs";
 import { config } from "./config.js";
 import { streamChat, prewarmOllama, OllamaUnavailableError } from "./ollama.js";
 import { openCloudStream } from "./cloud.js";
-import { getPersona, listPersonas, DEFAULT_PERSONA_ID } from "./personas/index.js";
+import { getPersona, listPersonas, allPersonas, DEFAULT_PERSONA_ID } from "./personas/index.js";
 import { buildOllamaMessages } from "./context.js";
 import { createReplyFilter } from "./reply-filter.js";
 import { SentenceStreamer } from "./sentence-streamer.js";
 import { createTtsPipeline } from "./tts-pipeline.js";
-import { getAudioPath, prewarm } from "./tts.js";
+import { getAudioPath, prewarm, canSpeak } from "./tts.js";
 import { transcribe } from "./stt.js";
 import { retrieve, store } from "./memory.js";
 import { routeTurn } from "./router.js";
+import { councilQuestion, askCouncil } from "./council.js";
 import { idleDetector } from "./idle-detector.js";
 
 // A turn routes to the optional cloud tier only when prefixed with "/deep".
@@ -78,6 +79,112 @@ app.post("/api/transcribe", express.raw({ type: "*/*", limit: "25mb" }), async (
   res.json({ text });
 });
 
+const MEMORY_NOTICE =
+  "Long-term memory is unavailable — continuing with this session only. " +
+  "(Is the memory service running? See README.)";
+
+// Open a Server-Sent Events stream and return its send function.
+function openEventStream(res) {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+  return (payload) => res.write(`data: ${JSON.stringify(payload)}\n\n`);
+}
+
+// A user-facing explanation for a failed generation.
+function generationErrorMessage(err) {
+  const msg = err?.message || String(err);
+  if (
+    err instanceof OllamaUnavailableError ||
+    err?.name === "OllamaUnavailableError" ||
+    msg.includes("Could not reach Ollama")
+  ) {
+    return (
+      "Can't reach Ollama. Make sure it's running (launch the Ollama app, " +
+      "or run `ollama serve` in another terminal) and that the model is " +
+      `pulled (\`ollama pull ${config.ollama.model}\`), then try again.`
+    );
+  }
+  if (msg.includes("Ollama returned")) {
+    return (
+      `Ollama error (${msg}). If the model was still loading, ` +
+      "please wait a moment and send your message again."
+    );
+  }
+  return `Something went wrong generating the reply (${msg}). Please try again.`;
+}
+
+// A turn addressed to the whole Council: every member answers once. It is public
+// by nature, and stored as ONE memory so six copies can't crowd out retrieval.
+async function handleCouncilTurn({ res, messages, question, latestUser, cloudRequested }) {
+  const members = allPersonas();
+  const retrieved = await Promise.all(members.map((m) => retrieve(question, m.id)));
+  const memories = new Map(members.map((m, i) => [m.id, retrieved[i].memories]));
+
+  const send = openEventStream(res);
+  const controller = new AbortController();
+  const tts = members.some((m) => canSpeak(m.id))
+    ? createTtsPipeline({
+        personaId: members[0].id,
+        utteranceId: randomUUID(),
+        onAudioReady: (event) => send(event),
+      })
+    : null;
+  // The client left or sent something new: stop generating and speaking.
+  res.on("close", () => {
+    controller.abort();
+    tts?.cancel();
+  });
+
+  if (retrieved.some((r) => !r.ok)) send({ type: "notice", message: MEMORY_NOTICE });
+  if (cloudRequested) {
+    send({
+      type: "notice",
+      message: "Council questions are answered by the local model, so /deep was ignored.",
+    });
+  }
+
+  let replies = [];
+  try {
+    replies = await askCouncil({
+      members,
+      messages: messages.map((m) => (m === latestUser ? { ...m, content: question } : m)),
+      memories,
+      send,
+      stream: streamChat,
+      tts,
+      signal: controller.signal,
+    });
+    if (!controller.signal.aborted) {
+      send({ type: "done", source: "local" });
+      await tts?.drain();
+    }
+  } catch (err) {
+    tts?.cancel();
+    replies = [];
+    if (!controller.signal.aborted) {
+      console.error("[api/chat] Error during Council turn:", err);
+      send({ type: "error", message: generationErrorMessage(err) });
+    }
+  } finally {
+    res.end();
+  }
+
+  if (replies.length) {
+    await store({
+      personaId: "council",
+      personaName: "the Council",
+      userMessage: question,
+      reply: replies.map((r) => `${r.persona.displayName}: ${r.text}`).join(" "),
+      visibility: "public",
+      target: "all",
+      source: "user",
+      memoryType: "raw_turn",
+    });
+  }
+}
+
 // Streaming chat endpoint.
 // Request body: { personaId?: string, messages: [{ role, content }, ...] }
 // Response: Server-Sent Events, one JSON payload per `data:` frame:
@@ -86,7 +193,10 @@ app.post("/api/transcribe", express.raw({ type: "*/*", limit: "25mb" }), async (
 //   { type: "done", source }         — the reply is complete (source: local|cloud)
 //   { type: "notice", message }      — non-fatal info (e.g. memory unavailable)
 //   { type: "error", message: "..." }— something went wrong
-//   { type: "audio", utteranceId, seq, url, last } — OPTIONAL spoken audio
+//   { type: "audio", utteranceId, seq, url, last, personaId } — OPTIONAL spoken audio
+// A question for the whole Council ("Council, ...") also sends, see council.js:
+//   { type: "council", members, speech } — all members will answer, in this order
+//   { type: "speaker", personaId, displayName } — the tokens that follow are theirs
 app.post("/api/chat", async (req, res) => {
   await idleDetector.preempt();
 
@@ -108,6 +218,17 @@ app.post("/api/chat", async (req, res) => {
   // --- Routing decision -----------------------------------------------------
   const routeToCloud = DEEP_MARKER.test(rawLatest.trimStart());
   const query = routeToCloud ? rawLatest.trimStart().replace(DEEP_MARKER, "") : rawLatest;
+
+  const question = councilQuestion(query);
+  if (question) {
+    return handleCouncilTurn({
+      res,
+      messages,
+      question,
+      latestUser,
+      cloudRequested: routeToCloud,
+    });
+  }
 
   // In Auto / Council mode, route to the best persona using our 3-tier router
   let routeDecision = null;
@@ -134,12 +255,7 @@ app.post("/api/chat", async (req, res) => {
   const fullMessages = buildOllamaMessages(persona, promptMessages, memories);
 
   // Open a Server-Sent Events stream to the browser.
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.flushHeaders?.();
-
-  const send = (payload) => res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  const send = openEventStream(res);
 
   if (isAutoRoute && routeDecision) {
     send({
@@ -153,12 +269,7 @@ app.post("/api/chat", async (req, res) => {
 
   // Let the user know if long-term memory couldn't be reached this turn.
   if (!memoryOk) {
-    send({
-      type: "notice",
-      message:
-        "Long-term memory is unavailable — continuing with this session only. " +
-        "(Is the memory service running? See README.)",
-    });
+    send({ type: "notice", message: MEMORY_NOTICE });
   }
 
   let completed = false;
@@ -194,8 +305,9 @@ app.post("/api/chat", async (req, res) => {
   initStreamingTts();
 
   // If the client disconnects or aborts early, cancel the background TTS pipeline
-  // to avoid consuming CPU cycles on unsent audio.
-  req.on("close", () => {
+  // to avoid consuming CPU cycles on unsent audio. (On `res`: `req` already closed
+  // once its body was read, so its event never reaches us here.)
+  res.on("close", () => {
     if (ttsPipeline) ttsPipeline.cancel();
   });
 
@@ -275,32 +387,7 @@ app.post("/api/chat", async (req, res) => {
     }
   } catch (err) {
     console.error("[api/chat] Error during generation:", err);
-    const msg = err?.message || String(err);
-    if (
-      err instanceof OllamaUnavailableError ||
-      err?.name === "OllamaUnavailableError" ||
-      msg.includes("Could not reach Ollama")
-    ) {
-      send({
-        type: "error",
-        message:
-          "Can't reach Ollama. Make sure it's running (launch the Ollama app, " +
-          "or run `ollama serve` in another terminal) and that the model is " +
-          `pulled (\`ollama pull ${config.ollama.model}\`), then try again.`,
-      });
-    } else if (msg.includes("Ollama returned")) {
-      send({
-        type: "error",
-        message:
-          `Ollama error (${msg}). If the model was still loading, ` +
-          "please wait a moment and send your message again.",
-      });
-    } else {
-      send({
-        type: "error",
-        message: `Something went wrong generating the reply (${msg}). Please try again.`,
-      });
-    }
+    send({ type: "error", message: generationErrorMessage(err) });
   } finally {
     res.end();
   }

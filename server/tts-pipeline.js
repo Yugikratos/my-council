@@ -10,7 +10,7 @@ import { synthesize, registerAudio } from "./tts.js";
  * Creates an asynchronous TTS streaming pipeline.
  *
  * @param {object} opts
- * @param {string} opts.personaId      active persona for voice selection
+ * @param {string} opts.personaId      default persona for voice selection
  * @param {string} opts.utteranceId    stable UUID for this reply's audio segments
  * @param {(event: object) => void} opts.onAudioReady callback to emit an SSE event to client
  * @param {(text: string, id: string) => Promise<string|null>} [opts.synthesizeFn] injectable for tests
@@ -24,7 +24,10 @@ export function createTtsPipeline({
   registerAudioFn = registerAudio,
 }) {
   const queue = [];
+  // Numbered as clips succeed, not as sentences arrive: the client plays in strict
+  // sequence, so a gap left by one failed sentence would silence all later ones.
   let seq = 0;
+  let enqueued = 0;
   let isFinished = false;
   let isCancelled = false;
   let isProcessing = false;
@@ -40,12 +43,12 @@ export function createTtsPipeline({
 
     while (queue.length > 0 && !isCancelled) {
       const item = queue.shift();
-      const currentSeq = item.seq;
       const isLast = item.isLast;
 
       try {
-        const wav = await synthesizeFn(item.text, personaId);
+        const wav = await synthesizeFn(item.text, item.personaId);
         if (wav && !isCancelled) {
+          const currentSeq = seq++;
           registerAudioFn(utteranceId, currentSeq, wav);
           const audioEvent = {
             type: "audio",
@@ -53,12 +56,13 @@ export function createTtsPipeline({
             seq: currentSeq,
             url: `/api/tts?id=${utteranceId}&seq=${currentSeq}`,
             last: isLast,
+            personaId: item.personaId,
           };
           lastEmittedEvent = audioEvent;
           onAudioReady(audioEvent);
         }
       } catch (err) {
-        console.warn(`[tts-pipeline] Synthesis failed for seq ${currentSeq}:`, err);
+        console.warn(`[tts-pipeline] Synthesis failed for ${item.personaId}:`, err);
       }
     }
 
@@ -92,11 +96,12 @@ export function createTtsPipeline({
      * Enqueue a sentence for synthesis.
      * @param {string} sentence
      * @param {boolean} [isLast=false]
+     * @param {string} [speakerId] whose voice to use, if not the default persona's
      */
-    enqueue(sentence, isLast = false) {
+    enqueue(sentence, isLast = false, speakerId = personaId) {
       if (isCancelled || !sentence || !sentence.trim()) return;
-      const currentSeq = seq++;
-      queue.push({ text: sentence.trim(), seq: currentSeq, isLast });
+      enqueued++;
+      queue.push({ text: sentence.trim(), isLast, personaId: speakerId });
       processQueue();
     },
 
@@ -137,7 +142,7 @@ export function createTtsPipeline({
      * Total number of items processed or pending.
      */
     totalEnqueued() {
-      return seq;
+      return enqueued;
     },
   };
 }

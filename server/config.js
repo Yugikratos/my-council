@@ -95,7 +95,7 @@ export const config = {
     ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg",
 
     // How many recent utterance WAVs to keep in OS temp before pruning oldest.
-    retain: Number(process.env.TTS_RETAIN) || 12,
+    retain: Number(process.env.TTS_RETAIN) || 24,
 
     // Shared synthesis params; per-persona entries below override as needed.
     // length_scale > 1 = slower/heavier; noise_* shape expressiveness.

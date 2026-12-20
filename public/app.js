@@ -49,6 +49,35 @@ function applyTheme(id) {
   }
 }
 
+// --- Council turns (all six answer) -----------------------------------------
+// While the Council speaks, the avatar and theme follow whoever is talking. With
+// speech, that is whoever's clip is PLAYING, since the text runs well ahead.
+
+let councilOnStage = false;
+
+function showSpeaker(id) {
+  if (window.avatarManager?.activeId === id) return;
+  applyTheme(id);
+  window.avatarManager?.switchPersona(id);
+}
+
+// The Council is done: give the stage back to the selected persona.
+function leaveStage() {
+  if (!councilOnStage) return;
+  councilOnStage = false;
+  if (activeId !== "auto") showSpeaker(activeId);
+}
+
+if (window.voiceManager) {
+  window.voiceManager.onSpeaker = (id) => {
+    if (councilOnStage) showSpeaker(id);
+  };
+  window.voiceManager.onFinished = () => {
+    // Muted while members are still answering: the end of the stream handles it.
+    if (!inputEl.disabled) leaveStage();
+  };
+}
+
 // --- Persona roster (header picker) ---------------------------------------
 
 async function loadPersonas() {
@@ -100,6 +129,12 @@ function renderRoster() {
 function switchPersona(id) {
   if (id === activeId) return;
   activeId = id;
+  if (councilOnStage) {
+    // Picking someone ends the Council's turn, including speech still to come.
+    currentAbortController?.abort();
+    window.voiceManager?.stop();
+    councilOnStage = false;
+  }
   renderRoster();
   
   if (id === "auto") {
@@ -174,7 +209,9 @@ function showError(body, message) {
 // Auto-grow the textarea as you type, and toggle deep-active styling if "/deep" is typed.
 inputEl.addEventListener("input", () => {
   inputEl.style.height = "auto";
-  inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+  // scrollHeight leaves out the border; without it a single line shows a scrollbar.
+  const border = inputEl.offsetHeight - inputEl.clientHeight;
+  inputEl.style.height = Math.min(inputEl.scrollHeight + border, 160) + "px";
   
   if (inputEl.value.trim().startsWith("/deep")) {
     inputEl.classList.add("deep-active");
@@ -197,6 +234,14 @@ if (deepTrigger) {
     inputEl.dispatchEvent(new Event("input"));
   });
 }
+
+// Click affordance to address the whole Council.
+document.getElementById("council-trigger")?.addEventListener("click", () => {
+  const val = inputEl.value.trim();
+  if (!/^council\b/i.test(val)) inputEl.value = `Council, ${val}`;
+  inputEl.focus();
+  inputEl.dispatchEvent(new Event("input"));
+});
 
 // Enter sends; Shift+Enter inserts a newline.
 inputEl.addEventListener("keydown", (e) => {
@@ -224,6 +269,7 @@ formEl.addEventListener("submit", async (e) => {
   if (window.voiceManager) {
     window.voiceManager.stop();
   }
+  leaveStage();
 
   // Stop any active microphone listening when manually submitting a chat message
   if (window.micManager) {
@@ -258,7 +304,7 @@ formEl.addEventListener("submit", async (e) => {
   setBusy(true);
 
   // Placeholder bubble for the streaming reply, labeled with the active persona.
-  const replyBody = addMessage("persona", "", persona.displayName);
+  let replyBody = addMessage("persona", "", persona.displayName);
   replyBody.parentElement.classList.add("cursor");
 
   if (window.avatarManager) {
@@ -268,6 +314,35 @@ formEl.addEventListener("submit", async (e) => {
   let reply = "";
   let errored = false;
   let currentSpeakerId = persona.id;
+
+  // Put the current reply in the session log, recording who said it so later
+  // personas see it attributed by name. Safe to call twice.
+  let recorded = false;
+  const recordReply = () => {
+    if (recorded || !reply || errored) return;
+    recorded = true;
+    history.push({ role: "assistant", content: reply, persona: currentSpeakerId });
+  };
+
+  // Council turn: the first member takes the waiting bubble, the rest get their own.
+  let councilSpeech = false;
+  let speakers = 0;
+  const startSpeaker = ({ personaId, displayName }) => {
+    if (speakers++ > 0) {
+      recordReply();
+      replyBody.parentElement.classList.remove("cursor");
+      if (!reply) replyBody.parentElement.remove();
+      replyBody = addMessage("persona", "", displayName);
+      replyBody.parentElement.classList.add("cursor");
+      reply = "";
+      recorded = false;
+    } else {
+      const whoEl = replyBody.parentElement.querySelector(".who");
+      if (whoEl) whoEl.textContent = displayName;
+    }
+    currentSpeakerId = personaId;
+    if (speakers === 1 || !councilSpeech || window.voiceManager?.muted) showSpeaker(personaId);
+  };
 
   try {
     const res = await fetch("/api/chat", {
@@ -291,6 +366,11 @@ formEl.addEventListener("submit", async (e) => {
           window.avatarManager.switchPersona(event.personaId);
           window.avatarManager.setTalking(true, isDeep);
         }
+      } else if (event.type === "council") {
+        councilOnStage = true;
+        councilSpeech = event.speech;
+      } else if (event.type === "speaker") {
+        startSpeaker(event);
       } else if (event.type === "token") {
         reply += event.value;
         replyBody.textContent = reply;
@@ -306,6 +386,9 @@ formEl.addEventListener("submit", async (e) => {
         errored = true;
         showError(replyBody, event.message);
       } else if (event.type === "done") {
+        // Record now, not when the stream closes: speech keeps it open for a while,
+        // and a new message sent meanwhile aborts it.
+        recordReply();
         // --- CLOUD-REPLY SIGNAL HOOK ---
         // Styled dynamically based on event.source ("cloud" | "local").
         // Apply the deep mode styling and badge ONLY when source is genuinely "cloud".
@@ -337,8 +420,7 @@ formEl.addEventListener("submit", async (e) => {
     });
 
     if (reply) {
-      // Record who said it so later personas see it attributed by name.
-      history.push({ role: "assistant", content: reply, persona: currentSpeakerId });
+      recordReply();
     } else if (!errored) {
       // Nothing came back and no error reported — drop the empty bubble.
       replyBody.parentElement.remove();
@@ -357,6 +439,9 @@ formEl.addEventListener("submit", async (e) => {
       if (window.avatarManager) {
         window.avatarManager.setTalking(false);
       }
+
+      // No speech on its way (muted or unavailable): nothing else will end the turn.
+      if (!window.voiceManager?.activeUtteranceId) leaveStage();
 
       // Notify MicManager that the turn is complete!
       if (window.micManager && typeof window.micManager.onChatTurnComplete === "function") {

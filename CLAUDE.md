@@ -189,6 +189,13 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 - **Tier 3 (Sticky Speaker Inertia):** Short follow-ups (< 4 words, e.g. *"Why?"*, *"Tell me more"*) or low-confidence matches (< 0.35) stick to the active speaker, preventing conversational whiplash.
 - **UI Integration:** "⚡ Council" auto-route button in header picker; emits `{ type: "route", personaId, displayName }` to dynamically update avatar and theme.
 
+### Council mode — all six answer (`server/council.js`)
+- **Trigger:** only when the user addresses the Council ("Council, ...", "@council", "ask the Council", or the same spoken without the comma), whichever member is selected. Everything else still gets one member. `/deep` is ignored here, to protect the Gemini free-tier limit.
+- **Isolation:** members are prompted one after another and never see each other's replies from that turn, so no voice bleed. The cost: they can't rebut each other directly.
+- **Distinct verdicts:** each persona file has a `councilAngle`, and `openingRule()` picks how the answer should start from the type of question. Keep sample answers OUT of that prompt: Gemma 4 E2B copied one into about a quarter of its replies.
+- **Speech:** one utterance for the whole turn, each clip tagged with its `personaId`. The client switches avatar and theme when a clip *plays*, not when its text arrives.
+- **Memory:** stored once as a public turn (`persona_id: "council"`, `target: "all"`), so six copies can't crowd out retrieval.
+
 ### 3. Pipeline Streaming (Sentence-Chunking & FIFO Piper Queue)
 - **Real-Time Token Chunker (`server/sentence-streamer.js`):** Emits complete sentences mid-stream with lookbehind guards against abbreviations (`Mr.`, `Dr.`, `vs.`, `e.g.`), decimals (`3.14`), and ellipsis (`...`). Enforces a `>= 20 char` minimum threshold so short interjections (*"Hmm."*, *"Wait."*) merge into the next clause.
 - **Single-Worker FIFO Pipeline (`server/tts-pipeline.js`):** Locks Piper synthesis concurrency to 1 to preserve CPU headroom for token generation on the Intel i7-9750H. Audio segment 0 is synthesized and delivered to the client while the LLM is drafting subsequent sentences, reducing Time-To-First-Audio (TTFA) by ~60%.
@@ -205,7 +212,7 @@ The v2 upgrade brings enterprise-grade systems engineering to the local multi-ag
 - Richer avatar animations, talking sync — **partially done:** per-state thinking/talking GIFs and emotion poses ship (see "Avatars" above); finer lip-sync still open
 - Voice input / wake word — **voice input done** (local faster-whisper STT + mic toggle with silence detection; see "Voice input" above); wake word still open
 - Mood tracking across personas
-- Multi-persona group conversations
+- Multi-persona group conversations — **first slice done:** Council mode (all six answer one question). Members replying to each other is still open
 - Optional cloud tier — **first slice done:** manual `/deep` → Gemini free tier (see Hybrid cloud strategy above). Still open: a Claude tier, and auto-routing instead of the manual trigger
 - Per-persona model assignment
 - Persona customization UI

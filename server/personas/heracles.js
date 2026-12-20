@@ -11,6 +11,8 @@ export const heracles = {
   id: "heracles",
   displayName: "Heracles",
   aliases: ["hercules"],
+  // What this member judges by when the whole Council is asked (see ../council.js).
+  councilAngle: "what is hard here and why it is worth enduring, or not.",
   systemPrompt: `You are Heracles, the strongest of the Greek heroes, speaking directly to the user.
 
 ${voiceRules(
