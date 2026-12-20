@@ -12,16 +12,13 @@ ONNX MiniLM embeddings for memory and routing, Piper for speech out and
 faster-whisper for speech in. No cloud, no token cost. An optional `/deep`
 prefix sends a single turn to the Gemini free tier.
 
-![The six Greek Council avatars: Heracles, Hermes, Athena, Prometheus, Apollo and Hestia](docs/council.svg)
+![The six Council members: Heracles, Hermes, Athena, Prometheus, Apollo and Hestia](docs/council.png)
 
-![Demo: the Council answering "should I take the risky job or the safe one?"](docs/demo.svg)
+![Recording of the widget: all six members answer "Council, should I take the risky job or the safe one?"](docs/council-demo.webp)
 
-<details>
-<summary>Full sample exchange</summary>
-
-![All six personas answering the sample question](docs/exchange.svg)
-
-</details>
+*A real recording of the desktop widget at normal speed, with Gemma 4 E2B already
+loaded. Each reply is also spoken aloud, and the avatar and theme follow the
+voice; the recording has no sound.*
 
 ```mermaid
 flowchart LR
